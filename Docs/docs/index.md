@@ -20,8 +20,38 @@ For a full list of available cmdlets, refer to the [📚Documentation](https://k
 
     - 🚨 This is an **unofficial** project. LangGenius does not provide any support for this module.
     - 🚨 It uses **undocumented APIs** of Dify, which means it **may break with future updates** to Dify.
-    - 🚨 The **Enterprise Edition** of Dify (multi-workspace environments) is **not supported**.
     - 🚨 Currently, the focus is on "**making it work**." This means **error handling and documentation are incomplete**, and it does not strictly follow PowerShell best practices.
+
+## PSDify or difyctl?
+
+Dify now provides an official command-line tool, [**difyctl**](https://docs.dify.ai/en/cli/get-started), for Dify 1.18.0 and later.
+When PSDify was started, no official tool could manage workspaces from the command line. difyctl now covers many of the same tasks, such as managing members, plugins, models, knowledge, and apps.
+
+**If difyctl covers what you need, consider using it first**, as it is officially maintained by LangGenius.
+PSDify remains useful in the following cases.
+
+|                         | PSDify                                                          | difyctl                                                                        |
+| ----------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Maintainer              | Unofficial, personal project                                    | Official (LangGenius)                                                          |
+| APIs used               | Undocumented console APIs (may break with Dify updates)         | Documented APIs supported by Dify                                              |
+| Distribution            | PowerShell module (scripts only) from PowerShell Gallery        | Standalone binary for each platform                                            |
+| Runtime                 | Windows PowerShell 5.1 or PowerShell 7                          | No runtime required                                                            |
+| Supported Dify versions | One module supports a wide range of versions (0.15.5 to 1.21.0) | Dify 1.18.0 or later; use the difyctl version that matches your Dify version   |
+| Server configuration    | No extra settings required                                      | Self-hosted servers need `OPENAPI_ENABLED=true` and `ENABLE_OAUTH_BEARER=true` |
+| Authentication          | Password, email code, or access token copied from the browser   | Browser device flow or personal access token                                   |
+| Typical use             | PowerShell scripts that work with objects in pipelines          | Shells, scripts, CI pipelines, and AI agents                                   |
+| Running apps            | Chat messages only (`Send-DifyChatMessage`)                     | Runs apps and workflows; also works with AI agents through MCP                 |
+
+PSDify may be a better fit when:
+
+- You manage Dify from **Windows PowerShell** and prefer working with objects in pipelines, such as `Get-DifyMember | Where-Object { $_.Status -eq "pending" } | Remove-DifyMember`.
+- Your environment **does not allow running new binaries**, but allows PowerShell modules.
+- You manage **Dify versions earlier than 1.18.0**, or several instances running different versions.
+- You need features that difyctl does not provide at the time of writing, such as **initializing a Community Edition instance** (`Initialize-Dify`), **configuring tracing**, **changing plugin permissions**, or **uploading files to knowledge**.
+
+!!! note
+
+    The comparison above is based on the difyctl documentation as of Dify 1.21.0. difyctl is evolving quickly, so check the [official documentation](https://docs.dify.ai/en/cli/get-started) for its latest features.
 
 ## Tested Environments
 
@@ -30,7 +60,7 @@ The latest tested Dify version is **1.21.0**.
 !!! note
 
     - This module has been tested mainly against Dify Community Edition and Dify Cloud Edition, with Windows PowerShell (PowerShell 5.1) and PowerShell 7.4.
-    - The Enterprise Edition of Dify (multi-workspace environments) can also be operated by this module, but it is not fully tested.
+    - The Enterprise Edition of Dify is not fully tested, but most features work well. Even if your instance uses SSO (Single Sign-On), you can connect by copying the login command with the [PSDify Helper](#browser-extension) browser extension.
 
 ## Quick Start
 
@@ -44,7 +74,7 @@ Install-Module -Name PSDify
 
 ### Connecting to Dify
 
-    [!TIP]
+!!! tip
 
     **For Dify Cloud Edition**, email code login is no longer available due to Cloudflare Turnstile.
     Instead, use the **PSDify Helper** browser extension to copy a ready-to-paste `Connect-Dify` command with `-AuthMethod "AccessToken"` from your browser with a single right-click, without needing to extract tokens manually.

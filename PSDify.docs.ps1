@@ -195,6 +195,9 @@ $ReadmeFile = "README.md"
 $Content = Get-Content -Path $ReadmeFile
 $Content = $Content -replace '> \[!WARNING\]', '!!! warning'
 $Content = $Content -replace '> \[!NOTE\]', '!!! note'
+$Content = $Content -replace '> \[!TIP\]', '!!! tip'
+$Content = $Content -replace '> \[!IMPORTANT\]', '!!! info'
+$Content = $Content -replace '> \[!CAUTION\]', '!!! danger'
 $Content = $Content -replace '^>$', ''
 $Content = $Content -replace '> ', '    '
 $Content | Out-File -Encoding utf8 -FilePath $IndexFile
