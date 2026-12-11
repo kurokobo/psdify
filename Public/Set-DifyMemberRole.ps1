@@ -24,6 +24,10 @@ function Set-DifyMemberRole {
             throw "Member is required"
         }
         foreach ($Member in $Members) {
+            if (-not $Member.Id) {
+                # On 1.21.0+, pending invitations have no account id and their role cannot be changed
+                throw "Failed to set member role: $($Member.Email) has no member id. The role of a pending invitation cannot be changed; accept the invitation first, or revoke it and invite again with the new role"
+            }
             $Endpoint = Join-Url -Segments @($env:PSDIFY_URL, "/console/api/workspaces/current/members", $Member.Id, "/update-role")
             $Method = "PUT"
             $Body = @{
