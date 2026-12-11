@@ -75,7 +75,7 @@ Install-Module -Name PSDify
 
 ### Connecting to Dify
 
-    [!TIP]
+!!! tip
 
     **For Dify Cloud Edition**, email code login is no longer available due to Cloudflare Turnstile.
     Instead, use the **PSDify Helper** browser extension to copy a ready-to-paste `Connect-Dify` command with `-AuthMethod "AccessToken"` from your browser with a single right-click, without needing to extract tokens manually.
