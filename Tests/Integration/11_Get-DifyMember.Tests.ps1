@@ -52,6 +52,7 @@ Describe "Get-DifyMember" -Tag "member" -Skip:($env:PSDIFY_TEST_MODE -ne "commun
                     Role  = "normal"
                 }
             )
+            $script:InvitationLinks = @{}
             foreach ($NewMemberInfo in $NewMembersInfo) {
                 $Member = New-DifyMember -Email $NewMemberInfo.Email -Role $NewMemberInfo.Role
 
@@ -59,7 +60,16 @@ Describe "Get-DifyMember" -Tag "member" -Skip:($env:PSDIFY_TEST_MODE -ne "commun
                 $Member.Email | Should -Be $NewMemberInfo.Email
                 $Member.Role | Should -Be $NewMemberInfo.Role
                 $Member.InvitationLink | Should -BeLike "*/activate*"
+                $script:InvitationLinks[$NewMemberInfo.Email] = @($Member.InvitationLink)[0]
             }
+        }
+
+        It "should list invited members as pending" {
+            $Members = Get-DifyMember -Email "editor1@example.com"
+
+            @($Members).Count | Should -Be 1
+            $Members.Status | Should -Be "pending"
+            $Members.Role | Should -Be "editor"
         }
 
         It "should get all members" {
@@ -80,7 +90,29 @@ Describe "Get-DifyMember" -Tag "member" -Skip:($env:PSDIFY_TEST_MODE -ne "commun
             @($Members).Count | Should -Be 2
         }
 
+        It "should not set role of pending invitation" {
+            if (Compare-SimpleVersion -Version $env:PSDIFY_VERSION -Lt "1.21.0") {
+                Set-ItResult -Skipped -Because "pending invitations are members with id before 1.21.0"
+                return
+            }
+            { Get-DifyMember -Email "normal1@example.com" | Set-DifyMemberRole -Role "admin" } | Should -Throw "*pending invitation*"
+        }
+
         It "should set member role" {
+            if (Compare-SimpleVersion -Version $env:PSDIFY_VERSION -Ge "1.21.0") {
+                # On 1.21.0+, invited accounts become members only after accepting the invitation.
+                # Call the activate endpoint manually to complete the process.
+                $InviteToken = if ($script:InvitationLinks["normal1@example.com"] -match "token=([^&]+)") { $Matches[1] }
+                $ActivateEndpoint = Join-Url -Segments @($env:PSDIFY_URL, "/console/api/activate")
+                # Activating a new account requires its profile as well as the token
+                $ActivateBody = @{
+                    token              = $InviteToken
+                    name               = "normal1"
+                    interface_language = "en-US"
+                    timezone           = "UTC"
+                } | ConvertTo-Json
+                $null = Invoke-DifyRestMethod -Uri $ActivateEndpoint -Method "POST" -Body $ActivateBody
+            }
             $Member = Get-DifyMember -Email "normal1@example.com"
             $UpdatedMember = $Member | Set-DifyMemberRole -Role "admin"
 

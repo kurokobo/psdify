@@ -26,6 +26,8 @@ Get-DifyMember [[-Id] <String[]>] [[-Name] <String[]>] [[-Email] <String[]>]
 
 The `Get-DifyMember` cmdlet retrieves information about members in the workspace. You can filter members by their ID, name, or email address.
 
+On Dify 1.21.0 or later, invited users do not become members until they accept the invitation. These pending invitations are also returned with `Status` set to `pending` and `Id` set to `$null`. Pending invitations are only returned when the current user has permission to manage members.
+
 NOTE: This help was primarily created by a generative AI. It may contain partially inaccurate expressions.
 
 ## EXAMPLES

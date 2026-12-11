@@ -30,7 +30,14 @@ function Get-DifyMember {
         }
         $Accounts += $Account
     }
-    
+
+    if (Compare-SimpleVersion -Version $env:PSDIFY_VERSION -Ge "1.21.0") {
+        # On 1.21.0+, inviting no longer creates a membership until the invitation is accepted,
+        # so invited accounts are listed separately as pending invitations.
+        # Merge them as pending members to keep the output compatible with older versions.
+        $Accounts += Get-DifyPendingInvitationMember
+    }
+
     if ($Id) {
         $Accounts = $Accounts | Where-Object { $Id -contains $_.Id }
     }

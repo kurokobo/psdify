@@ -30,6 +30,8 @@ The `Set-DifyMemberRole` cmdlet changes the role of one or more members in the w
 - `editor`
 - `admin`
 
+On Dify 1.21.0 or later, the role of a pending invitation (a member without `Id`) cannot be changed. Wait for the invitation to be accepted, or remove the invitation with `Remove-DifyMember` and invite the user again with `New-DifyMember`.
+
 NOTE: This help was primarily created by a generative AI. It may contain partially inaccurate expressions.
 
 ## EXAMPLES

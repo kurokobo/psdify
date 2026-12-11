@@ -26,6 +26,8 @@ Remove-DifyMember [[-Member] <PSObject[]>] [-WhatIf] [-Confirm]
 
 The `Remove-DifyMember` cmdlet removes one or more members from the current workspace. You can specify the members to be removed directly or pipe them from the `Get-DifyMember` cmdlet. This cmdlet supports confirmation prompts and the `WhatIf` parameter to preview the changes before applying them.
 
+On Dify 1.21.0 or later, pending invitations (members without `Id`) are revoked by their email address instead of being removed.
+
 NOTE: This help was primarily created by a generative AI. It may contain partially inaccurate expressions.
 
 ## EXAMPLES
