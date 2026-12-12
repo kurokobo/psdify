@@ -5,6 +5,9 @@ $env:PSDIFY_TEST_ROOT_HELPER = Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -Chil
 $env:PSDIFY_TEST_ROOT_ASSETS = Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -ChildPath "Assets"
 $env:PSDIFY_TEST_ROOT_TEMP = Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -ChildPath "Temp"
 
+# load environment variables
+. (Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -ChildPath ".env.ps1")
+
 # define the Dify instance for this test process
 # Tests/Invoke-PSDifyPester.ps1 sets PSDIFY_TEST_INSTANCE_SLOT to run multiple instances in parallel.
 # Slot 0 is the default instance. Other slots use their own directory, compose project, and host ports.
@@ -25,8 +28,13 @@ else {
 }
 $env:PSDIFY_TEST_MAIL_URL = "http://host.docker.internal:$(8025 + [Int] $env:PSDIFY_TEST_PORT_OFFSET)/"
 
-# load environment variables
-. (Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -ChildPath ".env.ps1")
+# place the Dify instance in WSL instead of Tests/Assets, see Tests/Helper/Invoke-DifyInstanceHost.ps1
+if ($env:PSDIFY_TEST_WSL_DISTRO) {
+    if (-not $env:PSDIFY_TEST_WSL_ROOT) {
+        $env:PSDIFY_TEST_WSL_ROOT = "/root/psdify-test"
+    }
+    $env:PSDIFY_TEST_ROOT_DIFY = "$($env:PSDIFY_TEST_WSL_ROOT.TrimEnd('/'))/$(Split-Path -Path $env:PSDIFY_TEST_ROOT_DIFY -Leaf)"
+}
 
 # handle overrides
 if ($env:PSDIFY_TEST_OVERRIDE_MODE) {

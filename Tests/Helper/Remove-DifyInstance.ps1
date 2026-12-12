@@ -6,25 +6,15 @@ function Remove-DifyInstance {
     )
 
     if ($env:PSDIFY_TEST_MODE -ne "cloud") {
-        $CurrentLocation = Get-Location
-        $FullPath = [System.IO.Path]::GetFullPath($Path)
-        if (-not $FullPath.StartsWith($env:PSDIFY_TEST_ROOT_MODULE, [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw "Specified path is not a child of the repository"
-        }
-        $DockerPath = Join-Path -Path $Path -ChildPath "docker"
+        Assert-DifyInstancePath -Path $Path
 
-        if ((Test-Path $DockerPath) -and (Test-Path (Join-Path -Path $DockerPath -ChildPath "docker-compose.yaml"))) {
-            Set-Location -Path $DockerPath
+        if (Test-DifyInstancePath -Path (Join-DifyInstancePath -Path $Path -ChildPath "docker/docker-compose.yaml")) {
             Write-Host "Killing Dify instance." -ForegroundColor Magenta
-            docker compose kill
-            docker compose down -v
-            Set-Location -Path $CurrentLocation
+            Invoke-DifyCompose -Path $Path -Arguments "kill"
+            Invoke-DifyCompose -Path $Path -Arguments "down", "-v"
         }
 
-        if (Test-Path $Path) {
-            Write-Host "Removing $($Path)." -ForegroundColor Magenta
-            Remove-Item $Path -Recurse -Force
-        }
+        Remove-DifyInstancePath -Path $Path
     }
 
     Clear-DifyTestConnection

@@ -12,35 +12,52 @@ function New-DifyInstance {
         return
     }
 
-    $CurrentLocation = Get-Location
-    $FullPath = [System.IO.Path]::GetFullPath($Path)
-    if (-not $FullPath.StartsWith($env:PSDIFY_TEST_ROOT_MODULE, [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Specified path is not a child of the repository"
-    }
-    $DockerPath = Join-Path -Path $Path -ChildPath "docker"
+    # The instance is placed in WSL if PSDIFY_TEST_WSL_DISTRO is set, see Tests/Helper/Invoke-DifyInstanceHost.ps1
+    Assert-DifyInstancePath -Path $Path
+    $DockerPath = Join-DifyInstancePath -Path $Path -ChildPath "docker"
 
     Write-Host "Cloning Dify repository to $($Path)." -ForegroundColor Magenta
-    git clone --quiet --depth=1 -b $Version https://github.com/langgenius/dify.git $Path
+    if (Test-DifyInstanceOnWsl) {
+        Invoke-DifyWslShell -Script "git clone --quiet --depth=1 -b '$($Version)' https://github.com/langgenius/dify.git '$($Path)'" -Check
+    }
+    else {
+        git clone --quiet --depth=1 -b $Version https://github.com/langgenius/dify.git $Path
+    }
 
     if ($env:PSDIFY_TEST_OVERRIDE_FILE -and $env:PSDIFY_TEST_OVERRIDE_FILE -ne "none") {
-        Copy-Item (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath $env:PSDIFY_TEST_OVERRIDE_FILE) -Destination (Join-Path -Path $DockerPath -ChildPath "docker-compose.override.yaml") -Force
+        $OverrideFile = Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath $env:PSDIFY_TEST_OVERRIDE_FILE
+        $OverrideDestination = Join-DifyInstancePath -Path $DockerPath -ChildPath "docker-compose.override.yaml"
+        if (Test-DifyInstanceOnWsl) {
+            Invoke-DifyWslShell -Script "cp '$(ConvertTo-DifyWslPath -Path $OverrideFile)' '$($OverrideDestination)'" -Check
+        }
+        else {
+            Copy-Item -Path $OverrideFile -Destination $OverrideDestination -Force
+        }
     }
 
-    Set-Location -Path $DockerPath
-    Copy-Item -Path ".env.example" -Destination ".env" -Force
+    $EnvExample = Join-DifyInstancePath -Path $DockerPath -ChildPath ".env.example"
+    $EnvPath = Join-DifyInstancePath -Path $DockerPath -ChildPath ".env"
+    if (Test-DifyInstanceOnWsl) {
+        Invoke-DifyWslShell -Script "cp '$($EnvExample)' '$($EnvPath)'" -Check
+    }
+    else {
+        Copy-Item -Path $EnvExample -Destination $EnvPath -Force
+    }
+
+    # The later definitions in .env take precedence over the earlier ones.
+    $EnvLines = @()
     if ($EnvFile) {
-        Add-Content -Path ".env" -Value ""
-        Get-Content $EnvFile | Add-Content -Path ".env"
+        $EnvLines += ""
+        $EnvLines += Get-Content -Path $EnvFile
     }
     if ($env:PSDIFY_TEST_ENV_FILE -and $env:PSDIFY_TEST_ENV_FILE -ne "none") {
-        Add-Content -Path ".env" -Value ""
-        Get-Content (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath $env:PSDIFY_TEST_ENV_FILE) | Add-Content -Path ".env"
+        $EnvLines += ""
+        $EnvLines += Get-Content -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath $env:PSDIFY_TEST_ENV_FILE)
     }
 
     # Settings to run multiple instances in parallel, see Tests/Initialize-PSDifyPester.ps1
-    # The later definitions in .env take precedence over the earlier ones.
     $PortOffset = [Int] $env:PSDIFY_TEST_PORT_OFFSET
-    $InstanceSettings = @(
+    $EnvLines += @(
         "",
         "COMPOSE_PROJECT_NAME=$($env:PSDIFY_TEST_COMPOSE_PROJECT)",
         "EXPOSE_NGINX_PORT=$(80 + $PortOffset)",
@@ -49,16 +66,15 @@ function New-DifyInstance {
         "PSDIFY_TEST_MAILPIT_PORT=$(8025 + $PortOffset)",
         "PSDIFY_TEST_PHOENIX_PORT=$(6006 + $PortOffset)"
     )
-    if ($PortOffset -ne 0 -and (Select-String -Path ".env" -Pattern "^FILES_URL=.+" -Quiet)) {
-        $InstanceSettings += "FILES_URL=$($env:PSDIFY_TEST_INSTANCE_URL.TrimEnd('/'))"
+    if ($PortOffset -ne 0 -and ($EnvLines -match "^FILES_URL=.+")) {
+        $EnvLines += "FILES_URL=$($env:PSDIFY_TEST_INSTANCE_URL.TrimEnd('/'))"
     }
-    $InstanceSettings | Add-Content -Path ".env"
+    Add-DifyInstanceEnv -Path $Path -Lines $EnvLines
 
     Write-Host "Pulling container images." -ForegroundColor Magenta
-    docker compose pull
+    Invoke-DifyCompose -Path $Path -Arguments "pull"
     Write-Host "Starting Dify instance." -ForegroundColor Magenta
-    docker compose up -d
-    Set-Location -Path $CurrentLocation
+    Invoke-DifyCompose -Path $Path -Arguments "up", "-d"
 
     Write-Host "Waiting Dify instance to be started." -ForegroundColor Magenta
     Wait-Dify -Server $env:PSDIFY_TEST_INSTANCE_URL

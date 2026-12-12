@@ -87,7 +87,17 @@ foreach ($Environment in $Environments) {
 }
 
 # snapshots of the Dify instance are saved here during a test run, see Tests/Helper/Reset-DifyInstance.ps1
+# or in WSL if PSDIFY_TEST_WSL_DISTRO is set, see Tests/Helper/Invoke-DifyInstanceHost.ps1
 $SnapshotPattern = Join-Path -Path $PSScriptRoot -ChildPath "Temp/DifySnapshot-*.tar"
+if ($env:PSDIFY_TEST_WSL_DISTRO -and -not $env:PSDIFY_TEST_WSL_ROOT) {
+    $env:PSDIFY_TEST_WSL_ROOT = "/root/psdify-test"
+}
+function Remove-DifySnapshot {
+    Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
+    if ($env:PSDIFY_TEST_WSL_DISTRO) {
+        wsl -d $env:PSDIFY_TEST_WSL_DISTRO -u root -- bash -c "rm -f '$($env:PSDIFY_TEST_WSL_ROOT.TrimEnd('/'))/snapshots/'DifySnapshot-*.tar"
+    }
+}
 
 # logs of each test process are saved here
 $LogDirectory = Join-Path -Path $PSScriptRoot -ChildPath "Logs/$(Get-Date -Format 'yyyyMMdd-HHmmss')"
@@ -156,7 +166,7 @@ foreach ($Environment in $Environments) {
     $RunParallel = (-not $Sequential) -and ($Environment.Mode -eq "community") -and (@($Executables).Count -gt 1)
     try {
         # a snapshot of the Dify instance is shared only within this test run for this environment
-        Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
+        Remove-DifySnapshot
         $env:PSDIFY_TEST_RUN_ID = [System.Guid]::NewGuid().ToString("N")
         $env:PSDIFY_TEST_OVERRIDE_MODE = $Environment.Mode
         $env:PSDIFY_TEST_OVERRIDE_VERSION = $Environment.Version
@@ -244,7 +254,7 @@ foreach ($Environment in $Environments) {
         $env:PSDIFY_TEST_OVERRIDE_ENV_FILE = $null
         $env:PSDIFY_TEST_INSTANCE_SLOT = $null
         $env:PSDIFY_TEST_RUN_ID = $null
-        Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
+        Remove-DifySnapshot
     }
 }
 

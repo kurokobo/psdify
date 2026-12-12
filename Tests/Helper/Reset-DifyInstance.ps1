@@ -28,19 +28,22 @@ function Reset-DifyInstance {
         return
     }
 
-    $SnapshotFile = Join-Path -Path $env:PSDIFY_TEST_ROOT_TEMP -ChildPath "DifySnapshot-$($env:PSDIFY_TEST_RUN_ID)-$($env:PSDIFY_TEST_COMPOSE_PROJECT)-$($Version -replace '[^\w.-]', '-').tar"
-    if (-not (Test-Path $SnapshotFile)) {
+    $SnapshotName = "DifySnapshot-$($env:PSDIFY_TEST_RUN_ID)-$($env:PSDIFY_TEST_COMPOSE_PROJECT)-$($Version -replace '[^\w.-]', '-').tar"
+    if (Test-DifyInstanceOnWsl) {
+        $SnapshotFile = Join-DifyInstancePath -Path $env:PSDIFY_TEST_WSL_ROOT -ChildPath "snapshots/$($SnapshotName)"
+    }
+    else {
+        $SnapshotFile = Join-Path -Path $env:PSDIFY_TEST_ROOT_TEMP -ChildPath $SnapshotName
+    }
+    if (-not (Test-DifyInstancePath -Path $SnapshotFile)) {
         Remove-DifyInstance -Path $Path
         New-DifyInstance -Path $Path -Version $Version
         Save-DifyInstanceSnapshot -Path $Path -SnapshotFile $SnapshotFile
 
         # The instance stopped for the snapshot is still in the state of the snapshot, so just start it again
         if (-not $EnvFile) {
-            $CurrentLocation = Get-Location
-            Set-Location -Path (Join-Path -Path $Path -ChildPath "docker")
             Write-Host "Starting Dify instance." -ForegroundColor Magenta
-            docker compose start
-            Set-Location -Path $CurrentLocation
+            Invoke-DifyCompose -Path $Path -Arguments "start"
 
             Write-Host "Waiting Dify instance to be started." -ForegroundColor Magenta
             Wait-Dify -Server $env:PSDIFY_TEST_INSTANCE_URL -Interval 1
