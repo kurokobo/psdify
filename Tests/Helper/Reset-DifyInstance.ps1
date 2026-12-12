@@ -28,7 +28,7 @@ function Reset-DifyInstance {
         return
     }
 
-    $SnapshotFile = Join-Path -Path $env:PSDIFY_TEST_ROOT_TEMP -ChildPath "DifySnapshot-$($env:PSDIFY_TEST_RUN_ID)-$($Version -replace '[^\w.-]', '-').tar"
+    $SnapshotFile = Join-Path -Path $env:PSDIFY_TEST_ROOT_TEMP -ChildPath "DifySnapshot-$($env:PSDIFY_TEST_RUN_ID)-$($env:PSDIFY_TEST_COMPOSE_PROJECT)-$($Version -replace '[^\w.-]', '-').tar"
     if (-not (Test-Path $SnapshotFile)) {
         Remove-DifyInstance -Path $Path
         New-DifyInstance -Path $Path -Version $Version
@@ -43,7 +43,7 @@ function Reset-DifyInstance {
             Set-Location -Path $CurrentLocation
 
             Write-Host "Waiting Dify instance to be started." -ForegroundColor Magenta
-            Wait-Dify -Server "http://host.docker.internal/" -Interval 1
+            Wait-Dify -Server $env:PSDIFY_TEST_INSTANCE_URL -Interval 1
             return
         }
     }

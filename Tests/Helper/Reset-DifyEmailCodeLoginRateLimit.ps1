@@ -3,7 +3,7 @@ function Reset-DifyEmailCodeLoginRateLimit {
         [Parameter(Mandatory = $true)]
         [String] $Email,
 
-        [String] $Container = "docker-redis-1",
+        [String] $Container = "$($env:PSDIFY_TEST_COMPOSE_PROJECT)-redis-1",
         [String] $Password = "difyai123456"
     )
 

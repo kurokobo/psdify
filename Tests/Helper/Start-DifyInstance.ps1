@@ -15,7 +15,7 @@ function Start-DifyInstance {
     # check if the instance is already running
     try {
         Write-Host "Gathering the version of the running instance." -ForegroundColor Magenta
-        $IsRunning = (Get-DifyVersion -Server "http://host.docker.internal/").Version
+        $IsRunning = (Get-DifyVersion -Server $env:PSDIFY_TEST_INSTANCE_URL).Version
     }
     catch {
         $IsRunning = $null
@@ -25,7 +25,7 @@ function Start-DifyInstance {
     if ($IsRunning) {
         try {
             Write-Host "Gathering the tag of the running container image." -ForegroundColor Magenta
-            $CurrentVersion = (((docker inspect docker-api-1 | ConvertFrom-Json).Config.Image) -split ":")[1]
+            $CurrentVersion = (((docker inspect "$($env:PSDIFY_TEST_COMPOSE_PROJECT)-api-1" | ConvertFrom-Json).Config.Image) -split ":")[1]
         }
         catch {
             $CurrentVersion = $null
@@ -41,7 +41,7 @@ function Start-DifyInstance {
     Remove-DifyInstance -Path $Path
     New-DifyInstance -Path $Path -Version $Version -EnvFile $EnvFile
 
-    $Server = "http://host.docker.internal/"
+    $Server = $env:PSDIFY_TEST_INSTANCE_URL
     $Email = "dify@example.com"
     $Name = "Dify"
     $InitPassword = "difyai123456" | ConvertTo-SecureString -AsPlainText -Force

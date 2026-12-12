@@ -45,7 +45,7 @@ Describe "Get-DifyWorkspace" -Tag "workspace" -Skip:($env:PSDIFY_TEST_MODE -ne "
         # WARNING: The following procedure may violate license terms if misused.
         #          They are used here for automated testing purposes only.
         $RandomEmail = "user-$([System.Guid]::NewGuid().ToString('N').Substring(0,8))@example.com"
-        $CreatedTenant = docker exec -i docker-api-1 flask create-tenant --email $RandomEmail --name $($RandomEmail -split '@')[0] --language en-US
+        $CreatedTenant = docker exec -i "$($env:PSDIFY_TEST_COMPOSE_PROJECT)-api-1" flask create-tenant --email $RandomEmail --name $($RandomEmail -split '@')[0] --language en-US
         $CreatedPlainPassword = $CreatedTenant | Select-String -Pattern "Password: (.+)" | ForEach-Object { $_.Matches[0].Groups[1].Value }
         $CreatedPassword = $CreatedPlainPassword | ConvertTo-SecureString -AsPlainText -Force
 

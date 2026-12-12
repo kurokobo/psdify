@@ -1,7 +1,8 @@
 param (
     [String[]] $Env = @(),
     [Int[]] $Ps = @(),
-    [String[]] $Tag = @()
+    [String[]] $Tag = @(),
+    [Switch] $Sequential
 )
 
 # load environment variables
@@ -88,10 +89,73 @@ foreach ($Environment in $Environments) {
 # snapshots of the Dify instance are saved here during a test run, see Tests/Helper/Reset-DifyInstance.ps1
 $SnapshotPattern = Join-Path -Path $PSScriptRoot -ChildPath "Temp/DifySnapshot-*.tar"
 
+# logs of each test process are saved here
+$LogDirectory = Join-Path -Path $PSScriptRoot -ChildPath "Logs/$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
+Write-Host "Logs are saved in $($LogDirectory)" -ForegroundColor Green
+
+# script for each test process, which reports the result by the exit code and a result line in the log
+if ($Tag) {
+    $TagsLiteral = "@(" + (($Tag | ForEach-Object { "'$($_)'" }) -join ", ") + ")"
+}
+else {
+    $TagsLiteral = "@()"
+}
+$ChildScript = @"
+`$ProgressPreference = 'SilentlyContinue'
+`$Tags = $($TagsLiteral)
+try {
+    # some cmdlets write files to the current location, e.g. Find-DifyPlugin -Download and Export-DifyApp,
+    # so run each test process in its own working directory not to conflict with each other
+    `$WorkDirectory = Join-Path -Path '$($PSScriptRoot)' -ChildPath "Temp/Work-`$(`$env:PSDIFY_TEST_INSTANCE_SLOT)"
+    New-Item -ItemType Directory -Path `$WorkDirectory -Force | Out-Null
+    Set-Location -Path `$WorkDirectory
+    if (`$Tags) {
+        `$Result = Invoke-Pester -Path '$($PSScriptRoot)' -Output Detailed -Tag `$Tags -PassThru
+    }
+    else {
+        `$Result = Invoke-Pester -Path '$($PSScriptRoot)' -Output Detailed -PassThru
+    }
+    Write-Host ("PSDIFY_TEST_RESULT Passed={0} Failed={1} Skipped={2} NotRun={3}" -f `$Result.PassedCount, `$Result.FailedCount, `$Result.SkippedCount, `$Result.NotRunCount)
+    exit `$Result.FailedCount
+}
+catch {
+    Write-Host "PSDIFY_TEST_RESULT Error=`$(`$_)"
+    exit 1000
+}
+"@
+$EncodedChildScript = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($ChildScript))
+
+function Complete-TestProcess {
+    param ($Run)
+
+    $Run.Process.WaitForExit()
+    $Run.ExitCode = $Run.Process.ExitCode
+    $Run.Duration = (Get-Date) - $Run.StartTime
+    $ResultLine = Select-String -Path $Run.LogFile -Pattern "^PSDIFY_TEST_RESULT (.+)$" | Select-Object -Last 1
+    if ($ResultLine) {
+        $Run.Result = $ResultLine.Matches[0].Groups[1].Value
+    }
+    else {
+        $Run.Result = "No result (see the log)"
+    }
+    if ($Run.ExitCode -eq 0) {
+        $Color = "Green"
+    }
+    else {
+        $Color = "Red"
+    }
+    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Finished $($Run.Name) in $([Int] $Run.Duration.TotalSeconds)s: $($Run.Result)" -ForegroundColor $Color
+}
+
 # invoke tests
+# Test processes for PowerShell 5 and 7 run in parallel against their own Dify instances in the community mode.
+# In the cloud mode, they run sequentially since they share the same account.
+$Runs = @()
 foreach ($Environment in $Environments) {
+    $RunParallel = (-not $Sequential) -and ($Environment.Mode -eq "community") -and (@($Executables).Count -gt 1)
     try {
-        # share the snapshot between PowerShell 5 and 7 only within this test run for this environment
+        # a snapshot of the Dify instance is shared only within this test run for this environment
         Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
         $env:PSDIFY_TEST_RUN_ID = [System.Guid]::NewGuid().ToString("N")
         $env:PSDIFY_TEST_OVERRIDE_MODE = $Environment.Mode
@@ -111,15 +175,64 @@ foreach ($Environment in $Environments) {
         else {
             $env:PSDIFY_TEST_OVERRIDE_ENV_FILE = "none"
         }
+
+        $EnvironmentRuns = @()
+        $Slot = 0
         foreach ($Executable in $Executables) {
-            & $Executable.Executable -NoProfile -ExecutionPolicy Bypass -Command {
-                param(
-                    [String] $Tag = ""
-                )
-                $Tags = $Tag -split "," | ForEach-Object { $_.Trim() }
-                Invoke-Pester -Output Detailed -Tag $Tags
-            } -args $JoinedTags
+            if ($RunParallel) {
+                $env:PSDIFY_TEST_INSTANCE_SLOT = $Slot
+            }
+            else {
+                $env:PSDIFY_TEST_INSTANCE_SLOT = 0
+            }
+            $Run = [PSCustomObject]@{
+                Name      = "$($Environment.Id) on v$($Executable.Version)"
+                LogFile   = Join-Path -Path $LogDirectory -ChildPath "$($Environment.Id)-ps$($Executable.Version).log"
+                StartTime = Get-Date
+                Process   = $null
+                ExitCode  = $null
+                Duration  = $null
+                Result    = $null
+            }
+            # Start-Process passes PSModulePath of the current session as is. When this script runs on PowerShell 7,
+            # Windows PowerShell would load the modules for PowerShell 7 and fail, so pass the system default instead.
+            # Invoking powershell.exe directly (& powershell.exe) does this automatically, but Start-Process does not.
+            $CurrentModulePath = $env:PSModulePath
+            if ($Executable.Version -eq 5) {
+                $env:PSModulePath = @(
+                    [System.Environment]::GetEnvironmentVariable("PSModulePath", "User"),
+                    [System.Environment]::GetEnvironmentVariable("PSModulePath", "Machine")
+                ) -ne $null -join ";"
+            }
+            try {
+                $Run.Process = Start-Process -FilePath $Executable.Executable -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", $EncodedChildScript) -RedirectStandardOutput $Run.LogFile -RedirectStandardError "$($Run.LogFile).stderr" -NoNewWindow -PassThru
+            }
+            finally {
+                $env:PSModulePath = $CurrentModulePath
+            }
+            # touch the handle to keep the exit code available after the process exits
+            $null = $Run.Process.Handle
+            Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Started $($Run.Name) on the instance slot $($env:PSDIFY_TEST_INSTANCE_SLOT): $($Run.LogFile)" -ForegroundColor Cyan
+            if (-not $RunParallel) {
+                Complete-TestProcess -Run $Run
+            }
+            $EnvironmentRuns += $Run
+            $Slot++
         }
+        if ($RunParallel) {
+            $Pending = @($EnvironmentRuns)
+            while ($Pending) {
+                $Finished = @($Pending | Where-Object { $_.Process.HasExited })
+                foreach ($Run in $Finished) {
+                    Complete-TestProcess -Run $Run
+                }
+                $Pending = @($Pending | Where-Object { $Finished -notcontains $_ })
+                if ($Pending) {
+                    Start-Sleep -Seconds 5
+                }
+            }
+        }
+        $Runs += $EnvironmentRuns
     }
     finally {
         $env:PSDIFY_TEST_OVERRIDE_MODE = $null
@@ -127,8 +240,18 @@ foreach ($Environment in $Environments) {
         $env:PSDIFY_TEST_OVERRIDE_SERVER = $null
         $env:PSDIFY_TEST_OVERRIDE_API_SERVER = $null
         $env:PSDIFY_TEST_OVERRIDE_EMAIL = $null
+        $env:PSDIFY_TEST_OVERRIDE_OVERRIDE_FILE = $null
         $env:PSDIFY_TEST_OVERRIDE_ENV_FILE = $null
+        $env:PSDIFY_TEST_INSTANCE_SLOT = $null
         $env:PSDIFY_TEST_RUN_ID = $null
         Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
     }
 }
+
+# show the summary
+Write-Host "Summary:" -ForegroundColor Green
+$Runs | Select-Object Name, @{ Name = "Seconds"; Expression = { [Int] $_.Duration.TotalSeconds } }, ExitCode, Result, LogFile | Format-Table -AutoSize | Out-String -Width 4096 | Write-Host
+if ($Runs | Where-Object { $_.ExitCode -ne 0 }) {
+    exit 1
+}
+exit 0

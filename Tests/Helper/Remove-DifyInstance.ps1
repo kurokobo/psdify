@@ -8,8 +8,8 @@ function Remove-DifyInstance {
     if ($env:PSDIFY_TEST_MODE -ne "cloud") {
         $CurrentLocation = Get-Location
         $FullPath = [System.IO.Path]::GetFullPath($Path)
-        if (-not $FullPath.StartsWith($CurrentLocation)) {
-            throw "Specified path is not a child of the current location"
+        if (-not $FullPath.StartsWith($env:PSDIFY_TEST_ROOT_MODULE, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Specified path is not a child of the repository"
         }
         $DockerPath = Join-Path -Path $Path -ChildPath "docker"
 

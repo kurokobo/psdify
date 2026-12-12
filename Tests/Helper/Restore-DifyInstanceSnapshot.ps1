@@ -13,8 +13,8 @@ function Restore-DifyInstanceSnapshot {
 
     $CurrentLocation = Get-Location
     $FullPath = [System.IO.Path]::GetFullPath($Path)
-    if (-not $FullPath.StartsWith($CurrentLocation)) {
-        throw "Specified path is not a child of the current location"
+    if (-not $FullPath.StartsWith($env:PSDIFY_TEST_ROOT_MODULE, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Specified path is not a child of the repository"
     }
     $DockerPath = Join-Path -Path $FullPath -ChildPath "docker"
     $Tar = Join-Path -Path $env:SystemRoot -ChildPath "System32\tar.exe"
@@ -49,5 +49,5 @@ function Restore-DifyInstanceSnapshot {
     Clear-DifyTestConnection
 
     Write-Host "Waiting Dify instance to be started." -ForegroundColor Magenta
-    Wait-Dify -Server "http://host.docker.internal/" -Interval 1
+    Wait-Dify -Server $env:PSDIFY_TEST_INSTANCE_URL -Interval 1
 }
