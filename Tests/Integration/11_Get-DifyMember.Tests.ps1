@@ -18,6 +18,20 @@ Describe "Connection" -Tag "member" {
     }
 }
 
+# Read-only tests that also run against Dify Cloud, where the Sandbox plan does not allow inviting members
+Describe "Get-DifyMember (read-only)" -Tag "member" {
+    Context "Get members" {
+        It "should get the current account as owner" {
+            $Members = Get-DifyMember -Email $DefaultEmail
+
+            @($Members).Count | Should -Be 1
+            $Members.Email | Should -Be $DefaultEmail
+            $Members.Role | Should -Be "owner"
+            $Members.Status | Should -Be "active"
+        }
+    }
+}
+
 Describe "Get-DifyMember" -Tag "member" -Skip:($env:PSDIFY_TEST_MODE -ne "community") {
     BeforeAll {
         Get-DifyMember | Where-Object { $_.Email -ne $DefaultEmail } | Remove-DifyMember -Confirm:$false

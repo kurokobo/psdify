@@ -12,9 +12,31 @@ BeforeAll {
     Show-DifyConnectionStatus (Connect-DifyTest)
 }
 
-Describe "Connection" -Tag "workspace" -Skip:($env:PSDIFY_TEST_MODE -ne "community") {
+Describe "Connection" -Tag "workspace" {
     It "should connect correct server" {
         $env:PSDIFY_URL | Should -Be $DefaultServer
+    }
+}
+
+# Read-only tests that also run against Dify Cloud, where the Sandbox plan has only one workspace
+Describe "Get-DifyWorkspace (read-only)" -Tag "workspace" {
+    Context "Get workspaces" {
+        It "should get workspaces with exactly one current workspace" {
+            $Workspaces = Get-DifyWorkspace
+
+            @($Workspaces).Count | Should -BeGreaterOrEqual 1
+            @($Workspaces | Where-Object { $_.Current -eq $true }).Count | Should -Be 1
+        }
+
+        It "should get current workspace" {
+            $ExpectedWorkspace = Get-DifyWorkspace | Where-Object { $_.Current -eq $true }
+            $CurrentWorkspace = Get-DifyCurrentWorkspace
+
+            $CurrentWorkspace | Should -Not -BeNullOrEmpty
+            $CurrentWorkspace.Id | Should -Be $ExpectedWorkspace.Id
+            $CurrentWorkspace.Name | Should -Be $ExpectedWorkspace.Name
+            $CurrentWorkspace.Role | Should -Be "owner"
+        }
     }
 }
 
