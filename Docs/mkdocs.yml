@@ -40,6 +40,7 @@ nav:
       - Authentication:
           - cmdlets/Connect-Dify.md
           - cmdlets/Disconnect-Dify.md
+          - cmdlets/Request-DifyEmailLoginCode.md
       - Workspace:
           - cmdlets/Get-DifyWorkspace.md
           - cmdlets/Get-DifyCurrentWorkspace.md

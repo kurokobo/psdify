@@ -116,40 +116,15 @@ function Connect-Dify {
                 $Email = $env:PSDIFY_EMAIL
             }
             if (-not $Email) {
-                throw "Email is required for password authentication"
+                throw "Email is required for code authentication"
             }
-            
+
             if (-not $Token) {
                 # Request the code to Dify
-                $Endpoint = Join-Url -Segments @($Server, "/console/api/email-code-login")
-                $Method = "POST"
-                $Body = @{
-                    "email"    = $Email
-                    "language" = "en-US"
-                } | ConvertTo-Json
-                try {
-                    if ($UseSessionAuth) {
-                        $Response = Invoke-DifyRestMethod -Uri $Endpoint -Method $Method -Body $Body -Session $script:PSDIFY_CONSOLE_AUTH
-                    }
-                    else {
-                        $Response = Invoke-DifyRestMethod -Uri $Endpoint -Method $Method -Body $Body
-                    }
-                }
-                catch {
-                    if ($_ -match "turnstile_verification_failed") {
-                        throw "Email code login is not supported on $($Server) because Cloudflare Turnstile verification is required. Use -AuthMethod AccessToken instead."
-                    }
-                    throw "Failed to request the code to Dify on $($Server): $_"
-                }
-
-                if (-not $Response.result -or $Response.result -ne "success") {
-                    throw "Failed to create admin account"
-                }
-
-                # Ask user to enter the code
-                $Token = $Response.data
+                $Token = (Request-DifyEmailLoginCode -Server $Server -Email $Email).Token
             }
 
+            # Ask user to enter the code
             if (-not $Code) {
                 $Code = Read-Host "Enter the code sent to $($Email)"
             }

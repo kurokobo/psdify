@@ -81,6 +81,91 @@ Describe "Connect-Dify" -Tag "auth" {
         }
     }
 
+    # Mailpit and mail settings for Dify are defined in the override file and the environment file
+    Context "Code authentication against Dify Community Edition" -Skip:($env:PSDIFY_TEST_MODE -ne "community" -or -not $env:PSDIFY_TEST_OVERRIDE_FILE -or $env:PSDIFY_TEST_OVERRIDE_FILE -eq "none") {
+        BeforeAll {
+            Reset-DifyEmailCodeLoginRateLimit -Email $DefaultEmail
+        }
+
+        BeforeEach {
+            Clear-DifyTestMail -MailServer $DefaultMailServer
+        }
+
+        It "should request a code and connect Dify by the token and the code" {
+            $Request = Request-DifyEmailLoginCode -Server $DefaultServer -Email $DefaultEmail
+
+            $Request.Server | Should -Be $DefaultServer
+            $Request.Email | Should -Be $DefaultEmail
+            $Request.Token | Should -Not -BeNullOrEmpty
+
+            $Code = Get-DifyTestMailCode -MailServer $DefaultMailServer -Email $DefaultEmail
+            $Code | Should -Match "^\d{6}$"
+
+            $InvalidCode = if ($Code -eq "000000") { "111111" } else { "000000" }
+            { Connect-Dify -Server $DefaultServer -AuthMethod "Code" -Email $DefaultEmail -Token $Request.Token -Code $InvalidCode -Force } | Should -Throw
+
+            $Result = Connect-Dify -Server $DefaultServer -AuthMethod "Code" -Email $DefaultEmail -Token $Request.Token -Code $Code -Force
+
+            $Result.Server | Should -Be $DefaultServer
+            $Result.Name | Should -Be $DefaultName
+            $Result.Email | Should -Be $DefaultEmail
+            Get-PSDifyConsoleAuth | Should -Not -BeNullOrEmpty
+        }
+
+        It "should disconnect from Dify" {
+            Disconnect-Dify
+
+            $env:PSDIFY_URL | Should -BeNullOrEmpty
+            Get-PSDifyConsoleAuth | Should -BeNullOrEmpty
+        }
+
+        It "should connect Dify by arguments with the code entered interactively" {
+            Mock -ModuleName PSDify -CommandName Read-Host {
+                Get-DifyTestMailCode -MailServer $DefaultMailServer -Email $DefaultEmail
+            }
+
+            $Result = Connect-Dify -Server $DefaultServer -AuthMethod "Code" -Email $DefaultEmail
+
+            Should -Invoke -ModuleName PSDify -CommandName Read-Host -Times 1 -Exactly
+            $Result.Server | Should -Be $DefaultServer
+            $Result.Name | Should -Be $DefaultName
+            $Result.Email | Should -Be $DefaultEmail
+            Get-PSDifyConsoleAuth | Should -Not -BeNullOrEmpty
+        }
+
+        It "should disconnect from Dify" {
+            Disconnect-Dify
+
+            $env:PSDIFY_URL | Should -BeNullOrEmpty
+            Get-PSDifyConsoleAuth | Should -BeNullOrEmpty
+        }
+
+        It "should connect Dify by environment variables with the code entered interactively" {
+            Mock -ModuleName PSDify -CommandName Read-Host {
+                Get-DifyTestMailCode -MailServer $DefaultMailServer -Email $DefaultEmail
+            }
+            $env:PSDIFY_URL = $DefaultServer
+            $env:PSDIFY_AUTH_METHOD = "Code"
+            $env:PSDIFY_EMAIL = $DefaultEmail
+
+            $Result = Connect-Dify
+
+            Should -Invoke -ModuleName PSDify -CommandName Read-Host -Times 1 -Exactly
+            $Result.Server | Should -Be $DefaultServer
+            $Result.Name | Should -Be $DefaultName
+            $Result.Email | Should -Be $DefaultEmail
+            Get-PSDifyConsoleAuth | Should -Not -BeNullOrEmpty
+        }
+
+        It "should disconnect from Dify" {
+            Disconnect-Dify
+
+            $env:PSDIFY_URL | Should -BeNullOrEmpty
+            $env:PSDIFY_AUTH_METHOD | Should -BeNullOrEmpty
+            Get-PSDifyConsoleAuth | Should -BeNullOrEmpty
+        }
+    }
+
     Context "Access token authentication against Dify Cloud Edition" -Skip:($env:PSDIFY_TEST_MODE -ne "cloud") {
         It "should connect Dify by arguments" {
             $Result = Connect-Dify -Server $DefaultServer -AuthMethod "AccessToken" -AccessToken $DefaultAccessToken -CSRFToken $DefaultCSRFToken

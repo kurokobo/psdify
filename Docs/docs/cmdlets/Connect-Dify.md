@@ -88,6 +88,15 @@ SSO-authenticated accounts on self-hosted instances can also log in via email au
 
 You can use following environment variables to simplify cmdlet arguments: `$env:PSDIFY_URL = "https://dify.example.com"`, `$env:PSDIFY_AUTH_METHOD = "Code"`, `$env:PSDIFY_EMAIL = "dify@example.com"`.
 
+### Example 5
+
+```powershell
+$Request = Request-DifyEmailLoginCode -Server "https://dify.example.com" -Email "dify@example.com"
+Connect-Dify -Server "https://dify.example.com" -AuthMethod "Code" -Email "dify@example.com" -Token $Request.Token -Code "123456"
+```
+
+Email authentication without being prompted. Request the code by `Request-DifyEmailLoginCode` in advance, and pass the returned token and the code sent to the email address.
+
 ## PARAMETERS
 
 ### -AccessToken
@@ -132,7 +141,7 @@ Accept wildcard characters: False
 
 ### -Code
 
-Specifies the one-time code sent to the email address for email-based code authentication.
+Specifies the one-time code sent to the email address for email-based code authentication. If not specified, you will be prompted to enter the code.
 
 ```yaml
 Type: String
@@ -236,7 +245,7 @@ Accept wildcard characters: False
 
 ### -Token
 
-Specifies the validation token to use for code-based authentication.
+Specifies the token returned by `Request-DifyEmailLoginCode` for code-based authentication. If specified, `Connect-Dify` does not request a new code and logs in with this token and the code specified by `-Code`.
 
 ```yaml
 Type: String

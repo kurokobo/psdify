@@ -71,6 +71,7 @@ if ($env:PSDIFY_TEST_MODE -eq "community") {
     $DefaultPassword = $DefaultPlainPassword | ConvertTo-SecureString -AsPlainText -Force
     $DefaultPlainInitPassword = "difyai123456"
     $DefaultInitPassword = $DefaultPlainInitPassword | ConvertTo-SecureString -AsPlainText -Force
+    $DefaultMailServer = "http://host.docker.internal:8025/"
 }
 else {
     $DefaultServer = "https://cloud.dify.ai/"
