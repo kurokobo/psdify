@@ -85,9 +85,15 @@ foreach ($Environment in $Environments) {
     }
 }
 
+# snapshots of the Dify instance are saved here during a test run, see Tests/Helper/Reset-DifyInstance.ps1
+$SnapshotPattern = Join-Path -Path $PSScriptRoot -ChildPath "Temp/DifySnapshot-*.tar"
+
 # invoke tests
 foreach ($Environment in $Environments) {
     try {
+        # share the snapshot between PowerShell 5 and 7 only within this test run for this environment
+        Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
+        $env:PSDIFY_TEST_RUN_ID = [System.Guid]::NewGuid().ToString("N")
         $env:PSDIFY_TEST_OVERRIDE_MODE = $Environment.Mode
         $env:PSDIFY_TEST_OVERRIDE_VERSION = $Environment.Version
         $env:PSDIFY_TEST_OVERRIDE_SERVER = $Environment.Server
@@ -122,5 +128,7 @@ foreach ($Environment in $Environments) {
         $env:PSDIFY_TEST_OVERRIDE_API_SERVER = $null
         $env:PSDIFY_TEST_OVERRIDE_EMAIL = $null
         $env:PSDIFY_TEST_OVERRIDE_ENV_FILE = $null
+        $env:PSDIFY_TEST_RUN_ID = $null
+        Remove-Item -Path $SnapshotPattern -Force -ErrorAction SilentlyContinue
     }
 }
