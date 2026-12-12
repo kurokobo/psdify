@@ -2,6 +2,14 @@
 
 PSDify Helper is a companion browser extension for Chrome and Edge that lets you copy a `Connect-Dify` login command or individual session tokens directly from the Dify console, without manually digging through developer tools.
 
+Sign in to Dify in your browser as usual, right-click the page, and paste the copied command into PowerShell. That is all you need to connect PSDify with your browser session.
+
+- **Dify Cloud**: This is the recommended way to sign in, because email code login is not available from PowerShell due to Cloudflare Turnstile.
+- **Enterprise Edition with SSO**: Sign in with SSO in your browser, and then use the same session from PowerShell.
+- **Self-hosted instances in general**: Avoid typing your password in the terminal or storing it in your scripts.
+
+See [Connecting to Dify](../connecting.md) for other sign-in methods.
+
 !!! note "Chrome Web Store"
 
     PSDify Helper is available on the [Chrome Web Store](https://chromewebstore.google.com/detail/psdify-helper/ilhdadmkkcheoojjemdbklgelnaikhfp).
@@ -34,12 +42,6 @@ Connect-Dify
 
 Paste it into your PowerShell session and you are authenticated immediately — no password or email code required.
 
-This is especially useful when:
-
-- You are using **Dify Cloud Edition**, where only email-based code authentication is available interactively.
-- You are using a **self-hosted Dify instance** and want to avoid entering credentials manually in your terminal.
-- Your Dify instance is Enterprise edition and uses **SSO (Single Sign-On)**, where direct password login is not supported.
-
 ## Requirements
 
 - Google Chrome or Microsoft Edge
@@ -54,7 +56,7 @@ The same extension is also compatible with Microsoft Edge via the Chrome Web Sto
 
 ### Manual Installation (Load Unpacked)
 
-Until the extension is available on the Chrome Web Store, install it as an unpacked extension:
+If you cannot install extensions from the Chrome Web Store, you can install it as an unpacked extension:
 
 1. Download or clone the [PSDify repository](https://github.com/kurokobo/psdify).
 2. Open Chrome or Edge and navigate to `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge).
@@ -89,10 +91,9 @@ You can add multiple instances and remove them at any time from the same options
 2. Right-click anywhere on the page.
 3. Hover over **PSDify Helper** in the context menu.
 4. Select the desired action.
+5. Switch to your PowerShell session and paste the copied command.
 
 A toast notification will appear on the page confirming that the content was copied to the clipboard.
-
-1. Switch to your PowerShell session and paste the copied command.
 
 ## Notes
 

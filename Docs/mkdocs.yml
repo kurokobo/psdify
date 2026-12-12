@@ -29,6 +29,13 @@ extra:
 
 nav:
   - Home: index.md
+  - Getting Started:
+      - Installation: installation.md
+      - Connecting to Dify: connecting.md
+      - Usage Examples: examples.md
+  - Features:
+      - Features by Edition: features.md
+      - PSDify or difyctl?: difyctl.md
   - Cmdlet References:
       - Authentication:
           - cmdlets/Connect-Dify.md
