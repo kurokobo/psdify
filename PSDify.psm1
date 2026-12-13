@@ -2,10 +2,10 @@ $Directories = @("Private", "Public")
 
 foreach ($Directory in $Directories) {
     $ScriptPath = Join-Path -Path $PSScriptRoot -ChildPath $Directory
-    Get-ChildItem -Path $ScriptPath -Filter "*.ps1" -File | ForEach-Object {
-        Import-Module -Name $_.FullName -Force
+    foreach ($File in (Get-ChildItem -Path $ScriptPath -Filter "*.ps1" -File)) {
+        . $File.FullName
         if ($Directory -eq "Public") {
-            Export-ModuleMember -Function $_.BaseName -Alias *
+            Export-ModuleMember -Function $File.BaseName -Alias *
         }
     }
 }
