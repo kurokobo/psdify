@@ -13,8 +13,7 @@ Describe "Initialize-Dify" -Tag "init" -Skip:($env:PSDIFY_TEST_MODE -ne "communi
 
     Context "Initialize vanilla Dify instance" {
         BeforeAll {
-            Remove-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY
-            New-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY -Version $env:PSDIFY_TEST_VERSION
+            Reset-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY -Version $env:PSDIFY_TEST_VERSION
         }
 
         It "should not initialized" {
@@ -46,8 +45,7 @@ Describe "Initialize-Dify" -Tag "init" -Skip:($env:PSDIFY_TEST_MODE -ne "communi
 
     Context "Initialize Dify instance which has INIT_PASSWORD" {
         BeforeAll {
-            Remove-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY
-            New-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY -Version $env:PSDIFY_TEST_VERSION -EnvFile (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "env_init_password.env")
+            Reset-DifyInstance -Path $env:PSDIFY_TEST_ROOT_DIFY -Version $env:PSDIFY_TEST_VERSION -EnvFile (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "env_init_password.env")
         }
 
         It "should not initialized" {

@@ -194,7 +194,7 @@ Describe "Get-DifyApp" -Tag "app" {
 
         It "should save DSL content" {
             $DSLContent = Get-DifyDSLContent -Path $TestFiles[1].Path
-            $DSLFile = $DSLContent -replace $OldKnowledgeId, $TestKnowledge.Id | Set-DifyDSLContent -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_TEMP -ChildPath "app_knowledge_modified.yml")
+            $DSLFile = $DSLContent -replace $OldKnowledgeId, $TestKnowledge.Id | Set-DifyDSLContent -Path (Join-Path -Path $TestDrive -ChildPath "app_knowledge_modified.yml")
             $ModifiedDSLContent = Get-DifyDSLContent -Path $DSLFile.FullName
 
             $DSLFile.FullName | Should -BeLike "*app_knowledge_modified.yml"
