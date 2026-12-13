@@ -7,7 +7,7 @@ PSDify supports three sign-in methods, which you choose with the `-AuthMethod` p
 | ---------------------------------------------------------------------- | ------------- | :---: | :-------: | :--------: |
 | Browser session copied by PSDify Helper (works with SSO, Google, etc.) | `AccessToken` |  ✅   |    ✅     |     ☑️     |
 | Email and password                                                     | `Password`    | ➖ ³  |    ✅     |    ☑️ ¹    |
-| Email and one-time code                                                | `Code`        | ➖ ²  |   ❔ ¹    |    ☑️ ¹    |
+| Email and one-time code                                                | `Code`        | ➖ ²  |   ✅ ¹    |    ☑️ ¹    |
 
 1. Only when the sign-in method is enabled on the instance.
 2. Blocked by Cloudflare Turnstile on Dify Cloud.
@@ -94,6 +94,15 @@ Connect-Dify -AuthMethod "Code" -Server "https://dify.example.com" -Email "dify@
 
 Dify sends a one-time code to your email address, and you will be prompted to enter it.
 This method is available only when email code login is enabled on the instance, and it is not available on Dify Cloud due to Cloudflare Turnstile.
+
+To log in without being prompted, for example in a script that reads the code from the mailbox by itself, request the code with `Request-DifyEmailLoginCode` first.
+It returns the token for the request, which you pass to `Connect-Dify` together with the code:
+
+```powershell
+$Request = Request-DifyEmailLoginCode -Server "https://dify.example.com" -Email "dify@example.com"
+$Code = "123456"  # The code sent to the email address
+Connect-Dify -AuthMethod "Code" -Server "https://dify.example.com" -Email "dify@example.com" -Token $Request.Token -Code $Code
+```
 
 ## Using Environment Variables
 

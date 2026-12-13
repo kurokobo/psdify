@@ -6,36 +6,16 @@ function Remove-DifyInstance {
     )
 
     if ($env:PSDIFY_TEST_MODE -ne "cloud") {
-        $CurrentLocation = Get-Location
-        $FullPath = [System.IO.Path]::GetFullPath($Path)
-        if (-not $FullPath.StartsWith($CurrentLocation)) {
-            throw "Specified path is not a child of the current location"
-        }
-        $DockerPath = Join-Path -Path $Path -ChildPath "docker"
+        Assert-DifyInstancePath -Path $Path
 
-        if ((Test-Path $DockerPath) -and (Test-Path (Join-Path -Path $DockerPath -ChildPath "docker-compose.yaml"))) {
-            Set-Location -Path $DockerPath
+        if (Test-DifyInstancePath -Path (Join-DifyInstancePath -Path $Path -ChildPath "docker/docker-compose.yaml")) {
             Write-Host "Killing Dify instance." -ForegroundColor Magenta
-            docker compose kill
-            docker compose down -v
-            Set-Location -Path $CurrentLocation
+            Invoke-DifyCompose -Path $Path -Arguments "kill"
+            Invoke-DifyCompose -Path $Path -Arguments "down", "-v"
         }
 
-        if (Test-Path $Path) {
-            Write-Host "Removing $($Path)." -ForegroundColor Magenta
-            Remove-Item $Path -Recurse -Force
-        }
+        Remove-DifyInstancePath -Path $Path
     }
 
-    Write-Host "Removing environment variables." -ForegroundColor Magenta
-    $script:PSDIFY_CONSOLE_AUTH = $null
-
-    $env:PSDIFY_URL = $null
-    $env:PSDIFY_VERSION = $null
-    $env:PSDIFY_PLUGIN_SUPPORT = $null
-
-    $env:PSDIFY_AUTH_METHOD = $null
-    $env:PSDIFY_EMAIL = $null
-    $env:PSDIFY_INIT_PASSWORD = $null
-    $env:PSDIFY_PASSWORD = $null
+    Clear-DifyTestConnection
 }

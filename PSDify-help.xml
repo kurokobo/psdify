@@ -564,7 +564,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
           <maml:name>Token</maml:name>
           <maml:description>
-            <maml:para>Specifies the validation token to use for code-based authentication.</maml:para>
+            <maml:para>Specifies the token returned by `Request-DifyEmailLoginCode` for code-based authentication. If specified, `Connect-Dify` does not request a new code and logs in with this token and the code specified by `-Code`.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -576,7 +576,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
           <maml:name>Code</maml:name>
           <maml:description>
-            <maml:para>Specifies the one-time code sent to the email address for email-based code authentication.</maml:para>
+            <maml:para>Specifies the one-time code sent to the email address for email-based code authentication. If not specified, you will be prompted to enter the code.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -671,7 +671,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
         <maml:name>Code</maml:name>
         <maml:description>
-          <maml:para>Specifies the one-time code sent to the email address for email-based code authentication.</maml:para>
+          <maml:para>Specifies the one-time code sent to the email address for email-based code authentication. If not specified, you will be prompted to enter the code.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -747,7 +747,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
         <maml:name>Token</maml:name>
         <maml:description>
-          <maml:para>Specifies the validation token to use for code-based authentication.</maml:para>
+          <maml:para>Specifies the token returned by `Request-DifyEmailLoginCode` for code-based authentication. If specified, `Connect-Dify` does not request a new code and logs in with this token and the code specified by `-Code`.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -829,6 +829,14 @@ Connect-Dify -Server "https://cloud.dify.ai" -AuthMethod "AccessToken" -AccessTo
           <maml:para>NOTE: This method is not available on Dify Cloud (`cloud.dify.ai`). Dify Cloud requires Cloudflare Turnstile verification when requesting an email code, which cannot be completed outside of a browser. Use `-AuthMethod AccessToken` for Dify Cloud instead. The PSDify Helper browser extension makes this easy with a single right-click. See the "Browser Extension" page in the PSDify documentation for details.</maml:para>
           <maml:para>SSO-authenticated accounts on self-hosted instances can also log in via email authentication using the associated email address.</maml:para>
           <maml:para>You can use following environment variables to simplify cmdlet arguments: `$env:PSDIFY_URL = "https://dify.example.com"`, `$env:PSDIFY_AUTH_METHOD = "Code"`, `$env:PSDIFY_EMAIL = "dify@example.com"`.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 5 --------------------------</maml:title>
+        <dev:code>$Request = Request-DifyEmailLoginCode -Server "https://dify.example.com" -Email "dify@example.com"
+Connect-Dify -Server "https://dify.example.com" -AuthMethod "Code" -Email "dify@example.com" -Token $Request.Token -Code "123456"</dev:code>
+        <dev:remarks>
+          <maml:para>Email authentication without being prompted. Request the code by `Request-DifyEmailLoginCode` in advance, and pass the returned token and the code sent to the email address.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -7811,6 +7819,123 @@ Remove-DifyToolProviderCredential -Credential $CredentialsToBeRemoved</dev:code>
         <dev:code>Get-DifyToolProviderCredential -Provider "langgenius/openai_tool/openai" | Select-Object -First 1 | Remove-DifyToolProviderCredential</dev:code>
         <dev:remarks>
           <maml:para>Remove a specific credential by selecting it first.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Request-DifyEmailLoginCode</command:name>
+      <command:verb>Request</command:verb>
+      <command:noun>DifyEmailLoginCode</command:noun>
+      <maml:description>
+        <maml:para>Request Dify to send a one-time code for email code login, and return the token required to log in with the code.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The `Request-DifyEmailLoginCode` cmdlet asks Dify to send a one-time code to the specified email address, and returns the token that Dify issued for the request. Pass the token and the code to `Connect-Dify -AuthMethod Code` to log in.</maml:para>
+      <maml:para>Use this cmdlet when you want to log in by email code without being prompted, for example in a script that reads the code from the mailbox by itself. If you just want to log in interactively, use `Connect-Dify -AuthMethod Code` instead, which requests the code and prompts you to enter it.</maml:para>
+      <maml:para>This cmdlet is available only when email code login is enabled on the instance. It is not available on Dify Cloud (`cloud.dify.ai`), which requires Cloudflare Turnstile verification when requesting an email code.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Request-DifyEmailLoginCode</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Server</maml:name>
+          <maml:description>
+            <maml:para>Specifies the server URL of Dify. If not specified, the default value is `https://cloud.dify.ai`.</maml:para>
+            <maml:para>This also can be set using the environment variable `$env:PSDIFY_URL`. If both are provided, the argument takes priority.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Email</maml:name>
+          <maml:description>
+            <maml:para>Specifies the email address to send the code to.</maml:para>
+            <maml:para>This also can be set using the environment variable `$env:PSDIFY_EMAIL`. If both are provided, the argument takes priority.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Email</maml:name>
+        <maml:description>
+          <maml:para>Specifies the email address to send the code to.</maml:para>
+          <maml:para>This also can be set using the environment variable `$env:PSDIFY_EMAIL`. If both are provided, the argument takes priority.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Server</maml:name>
+        <maml:description>
+          <maml:para>Specifies the server URL of Dify. If not specified, the default value is `https://cloud.dify.ai`.</maml:para>
+          <maml:para>This also can be set using the environment variable `$env:PSDIFY_URL`. If both are provided, the argument takes priority.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>なし</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>The returned object has the following properties:</maml:para>
+        <maml:para>- `Server`: The server URL of Dify.</maml:para>
+        <maml:para>- `Email`: The email address the code was sent to.</maml:para>
+        <maml:para>- `Token`: The token to pass to `Connect-Dify` with the `-Token` parameter.</maml:para>
+        <maml:para></maml:para>
+        <maml:para>The code and the token expire in a few minutes, and Dify limits how often a code can be requested for the same email address.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------------------- Example 1 --------------------------</maml:title>
+        <dev:code>$Request = Request-DifyEmailLoginCode -Server "https://dify.example.com" -Email "dify@example.com"
+$Code = "123456"  # The code sent to the email address
+Connect-Dify -Server $Request.Server -AuthMethod "Code" -Email $Request.Email -Token $Request.Token -Code $Code</dev:code>
+        <dev:remarks>
+          <maml:para>Request a code, and log in with the returned token and the code sent to the email address.</maml:para>
+          <maml:para>You can use following environment variables to simplify cmdlet arguments: `$env:PSDIFY_URL = "https://dify.example.com"`, `$env:PSDIFY_EMAIL = "dify@example.com"`.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
