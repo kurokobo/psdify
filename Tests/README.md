@@ -30,7 +30,7 @@ Settings for tests are read from `Tests/.env.ps1`. Copy `Tests/.env.example.ps1`
 
   | Slot | Directory | Compose project | Ports                                                       |
   | ---- | --------- | --------------- | ----------------------------------------------------------- |
-  | 0    | `Dify`    | `docker`        | `80` (Dify), `8025` (Mailpit), `6006` (Phoenix)             |
+  | 0    | `Dify-0`  | `psdify-0`      | `80` (Dify), `8025` (Mailpit), `6006` (Phoenix)             |
   | 1    | `Dify-1`  | `psdify-1`      | `10080` (Dify), `18025` (Mailpit), `16006` (Phoenix)        |
 
   In the cloud mode, or with `-Sequential`, tests run one after another on the slot 0, since the cloud mode shares the same account.
@@ -52,7 +52,7 @@ $env:PSDIFY_TEST_WSL_DISTRO = "Ubuntu"
 $env:PSDIFY_TEST_WSL_ROOT = "/root/psdify-test"  # Optional, this is the default
 ```
 
-With this setting, instances are placed in `<root>/Dify` and `<root>/Dify-1`, and snapshots in `<root>/snapshots`.
+With this setting, instances are placed in `<root>/Dify-0` and `<root>/Dify-1`, and snapshots in `<root>/snapshots`.
 `git`, `docker compose`, and `tar` are invoked in the distribution as `root`, so Docker Desktop must be integrated with the distribution.
 
 ## Reading results

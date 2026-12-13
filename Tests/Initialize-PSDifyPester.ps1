@@ -10,20 +10,18 @@ $env:PSDIFY_TEST_ROOT_TEMP = Join-Path -Path $env:PSDIFY_TEST_ROOT_TESTS -ChildP
 
 # define the Dify instance for this test process
 # Tests/Invoke-PSDifyPester.ps1 sets PSDIFY_TEST_INSTANCE_SLOT to run multiple instances in parallel.
-# Slot 0 is the default instance. Other slots use their own directory, compose project, and host ports.
+# Slot 0 is the default instance. Each slot uses its own directory, compose project, and host ports.
 $InstanceSlot = 0
 if ($env:PSDIFY_TEST_INSTANCE_SLOT) {
     $InstanceSlot = [Int] $env:PSDIFY_TEST_INSTANCE_SLOT
 }
 $env:PSDIFY_TEST_PORT_OFFSET = 10000 * $InstanceSlot
+$env:PSDIFY_TEST_ROOT_DIFY = Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "Dify-$($InstanceSlot)"
+$env:PSDIFY_TEST_COMPOSE_PROJECT = "psdify-$($InstanceSlot)"
 if ($InstanceSlot -eq 0) {
-    $env:PSDIFY_TEST_ROOT_DIFY = Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "Dify"
-    $env:PSDIFY_TEST_COMPOSE_PROJECT = "docker"
     $env:PSDIFY_TEST_INSTANCE_URL = "http://host.docker.internal/"
 }
 else {
-    $env:PSDIFY_TEST_ROOT_DIFY = Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "Dify-$($InstanceSlot)"
-    $env:PSDIFY_TEST_COMPOSE_PROJECT = "psdify-$($InstanceSlot)"
     $env:PSDIFY_TEST_INSTANCE_URL = "http://host.docker.internal:$(80 + [Int] $env:PSDIFY_TEST_PORT_OFFSET)/"
 }
 $env:PSDIFY_TEST_MAIL_URL = "http://host.docker.internal:$(8025 + [Int] $env:PSDIFY_TEST_PORT_OFFSET)/"
