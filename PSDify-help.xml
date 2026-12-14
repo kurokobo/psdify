@@ -2056,27 +2056,34 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
       </command:example>
       <command:example>
         <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -Limit 1 -Since (Get-Date).AddDays(-14) -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User</dev:code>
+        <dev:remarks>
+          <maml:para>List apps used in the last two weeks, from the most recently used.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
         <dev:code>Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, CreatedAt</dev:code>
         <dev:remarks>
           <maml:para>List apps with the time they were first used, from the earliest.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)</dev:code>
         <dev:remarks>
           <maml:para>Retrieve logs of the last 24 hours.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
+        <maml:title>-------------------------- Example 5 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog -Keyword "refund" | Get-DifyAppMessage</dev:code>
         <dev:remarks>
           <maml:para>Retrieve messages in conversations that contain a keyword.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>-------------------------- Example 5 --------------------------</maml:title>
+        <maml:title>-------------------------- Example 6 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" | Get-DifyAppWorkflowRun -IncludeNodes</dev:code>
         <dev:remarks>
           <maml:para>Retrieve inputs, outputs, and node executions of failed workflow runs.</maml:para>

@@ -48,12 +48,20 @@ List apps from the most recently used, including preview runs in the studio. App
 ### Example 2
 
 ```powershell
+Get-DifyApp | Get-DifyAppLog -Limit 1 -Since (Get-Date).AddDays(-14) -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User
+```
+
+List apps used in the last two weeks, from the most recently used.
+
+### Example 3
+
+```powershell
 Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, CreatedAt
 ```
 
 List apps with the time they were first used, from the earliest.
 
-### Example 3
+### Example 4
 
 ```powershell
 Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)
@@ -61,7 +69,7 @@ Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)
 
 Retrieve logs of the last 24 hours.
 
-### Example 4
+### Example 5
 
 ```powershell
 Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog -Keyword "refund" | Get-DifyAppMessage
@@ -69,7 +77,7 @@ Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog -Keyword "refund" | Get-DifyAppM
 
 Retrieve messages in conversations that contain a keyword.
 
-### Example 5
+### Example 6
 
 ```powershell
 Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" | Get-DifyAppWorkflowRun -IncludeNodes

@@ -22,6 +22,22 @@ Get-Item -Path "DSLs/*.yml" | Import-DifyApp
 # List apps from the most recently used, including preview runs in the studio
 Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User
 
+# List apps used in the last two weeks
+Get-DifyApp | Get-DifyAppLog -Limit 1 -Since (Get-Date).AddDays(-14) -IncludePreview |
+    Format-Table -Property AppName, AppMode, UpdatedAt, User
+
+# List all apps with the time they were last used, including apps that have never been used
+$Apps = Get-DifyApp
+$LastLogs = $Apps | Get-DifyAppLog -Limit 1 -IncludePreview
+$Apps | ForEach-Object {
+    $App = $_
+    [PSCustomObject]@{
+        Name       = $App.Name
+        Mode       = $App.Mode
+        LastUsedAt = ($LastLogs | Where-Object -Property AppId -EQ $App.Id).UpdatedAt
+    }
+} | Sort-Object -Property LastUsedAt -Descending
+
 # List apps with the time they were first used
 Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview |
     Format-Table -Property AppName, AppMode, CreatedAt
