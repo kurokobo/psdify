@@ -69,6 +69,10 @@ nav:
               - cmdlets/New-DifyAppTraceConfig.md
               - cmdlets/Set-DifyAppTraceConfig.md
               - cmdlets/Remove-DifyAppTraceConfig.md
+          - Logs:
+              - cmdlets/Get-DifyAppLog.md
+              - cmdlets/Get-DifyAppMessage.md
+              - cmdlets/Get-DifyAppWorkflowRun.md
       - Knowledge:
           - cmdlets/Get-DifyKnowledge.md
           - cmdlets/New-DifyKnowledge.md

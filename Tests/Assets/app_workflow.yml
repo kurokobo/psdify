@@ -1,0 +1,114 @@
+app:
+  description: Echo the input text without any model
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  mode: workflow
+  name: Simple Workflow
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: template-transform
+      id: start-source-template-target
+      source: start
+      sourceHandle: source
+      target: template
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: template-transform
+        targetType: end
+      id: template-source-end-target
+      source: template
+      sourceHandle: source
+      target: end
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: Start
+        type: start
+        variables:
+        - label: text
+          max_length: 256
+          options: []
+          required: true
+          type: text-input
+          variable: text
+      height: 90
+      id: start
+      position:
+        x: 80
+        y: 280
+      positionAbsolute:
+        x: 80
+        y: 280
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        selected: false
+        template: 'Echo: {{ text }}'
+        title: Template
+        type: template-transform
+        variables:
+        - value_selector:
+          - start
+          - text
+          variable: text
+      height: 54
+      id: template
+      position:
+        x: 384
+        y: 280
+      positionAbsolute:
+        x: 384
+        y: 280
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - template
+          - output
+          variable: result
+        selected: false
+        title: End
+        type: end
+      height: 90
+      id: end
+      position:
+        x: 688
+        y: 280
+      positionAbsolute:
+        x: 688
+        y: 280
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 1
