@@ -10,6 +10,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+concurrency:
+  # deploy one at a time, since overlapping deployments to GitHub Pages may fail
+  group: pages
+  cancel-in-progress: false
 jobs:
   deploy:
     environment:
