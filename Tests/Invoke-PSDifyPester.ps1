@@ -155,12 +155,16 @@ try {
     `$WorkDirectory = Join-Path -Path '$($PSScriptRoot)' -ChildPath "Temp/Work-`$(`$env:PSDIFY_TEST_INSTANCE_SLOT)"
     New-Item -ItemType Directory -Path `$WorkDirectory -Force | Out-Null
     Set-Location -Path `$WorkDirectory
+    `$Configuration = New-PesterConfiguration
+    `$Configuration.Run.Path = '$($PSScriptRoot)'
+    `$Configuration.Run.PassThru = `$true
+    `$Configuration.Output.Verbosity = 'Detailed'
+    # write the log without escape sequences for colors, even if the console supports them
+    `$Configuration.Output.RenderMode = 'Plaintext'
     if (`$Tags) {
-        `$Result = Invoke-Pester -Path '$($PSScriptRoot)' -Output Detailed -Tag `$Tags -PassThru
+        `$Configuration.Filter.Tag = `$Tags
     }
-    else {
-        `$Result = Invoke-Pester -Path '$($PSScriptRoot)' -Output Detailed -PassThru
-    }
+    `$Result = Invoke-Pester -Configuration `$Configuration
     Write-Host ("PSDIFY_TEST_RESULT Passed={0} Failed={1} Skipped={2} NotRun={3}" -f `$Result.PassedCount, `$Result.FailedCount, `$Result.SkippedCount, `$Result.NotRunCount)
     exit `$Result.FailedCount
 }
@@ -170,6 +174,69 @@ catch {
 }
 "@
 $EncodedChildScript = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($ChildScript))
+
+function Show-TestLog {
+    # Show the lines added to the log of a test process since the last call, so that the progress can be seen
+    # on the console. A line still being written is kept until its end is written.
+    param ($Run)
+
+    if (-not (Test-Path -Path $Run.LogFile)) {
+        return
+    }
+    $Stream = [System.IO.File]::Open($Run.LogFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try {
+        $Stream.Position = $Run.LogPosition
+        $Buffer = New-Object -TypeName Byte[] -ArgumentList ($Stream.Length - $Run.LogPosition)
+        $Read = $Stream.Read($Buffer, 0, $Buffer.Length)
+    }
+    finally {
+        $Stream.Dispose()
+    }
+    # split at the last line feed, which never appears inside a multibyte character
+    $End = [Array]::LastIndexOf($Buffer, [Byte] 10, $Read - 1)
+    if ($Read -eq 0 -or $End -lt 0) {
+        return
+    }
+    $Run.LogPosition += $End + 1
+    # test processes write to the log in the encoding of the console
+    $Text = [System.Console]::OutputEncoding.GetString($Buffer, 0, $End + 1)
+    foreach ($Line in ($Text -split "\r?\n" | Select-Object -SkipLast 1)) {
+        $Color = $null
+        switch -Regex ($Line) {
+            "^\s*\[\+\]" { $Color = "Green" }
+            "^\s*\[-\]" { $Color = "Red" }
+            "^\s*\[!\]" { $Color = "Yellow" }
+        }
+        if ($Color) {
+            Write-Host "$($Run.Prefix)$($Line)" -ForegroundColor $Color
+        }
+        else {
+            Write-Host "$($Run.Prefix)$($Line)"
+        }
+    }
+}
+
+function Wait-TestProcess {
+    # Wait for test processes to exit, showing their logs
+    param ($Runs)
+
+    $Pending = @($Runs)
+    while ($Pending) {
+        $Finished = @()
+        foreach ($Run in $Pending) {
+            $HasExited = $Run.Process.HasExited
+            Show-TestLog -Run $Run
+            if ($HasExited) {
+                Complete-TestProcess -Run $Run
+                $Finished += $Run
+            }
+        }
+        $Pending = @($Pending | Where-Object { $Finished -notcontains $_ })
+        if ($Pending) {
+            Start-Sleep -Seconds 1
+        }
+    }
+}
 
 function Complete-TestProcess {
     param ($Run)
@@ -236,13 +303,15 @@ foreach ($Environment in $Environments) {
                 $env:PSDIFY_TEST_INSTANCE_SLOT = 0
             }
             $Run = [PSCustomObject]@{
-                Name      = "$($Environment.Id) on v$($Executable.Version)"
-                LogFile   = Join-Path -Path $LogDirectory -ChildPath "$($Environment.Id)-ps$($Executable.Version).log"
-                StartTime = Get-Date
-                Process   = $null
-                ExitCode  = $null
-                Duration  = $null
-                Result    = $null
+                Name        = "$($Environment.Id) on v$($Executable.Version)"
+                LogFile     = Join-Path -Path $LogDirectory -ChildPath "$($Environment.Id)-ps$($Executable.Version).log"
+                LogPosition = 0
+                Prefix      = "[v$($Executable.Version)] "
+                StartTime   = Get-Date
+                Process     = $null
+                ExitCode    = $null
+                Duration    = $null
+                Result      = $null
             }
             # Start-Process passes PSModulePath of the current session as is. When this script runs on PowerShell 7,
             # Windows PowerShell would load the modules for PowerShell 7 and fail, so pass the system default instead.
@@ -264,23 +333,13 @@ foreach ($Environment in $Environments) {
             $null = $Run.Process.Handle
             Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Started $($Run.Name) on the instance slot $($env:PSDIFY_TEST_INSTANCE_SLOT): $($Run.LogFile)" -ForegroundColor Cyan
             if (-not $RunParallel) {
-                Complete-TestProcess -Run $Run
+                Wait-TestProcess -Runs @($Run)
             }
             $EnvironmentRuns += $Run
             $Slot++
         }
         if ($RunParallel) {
-            $Pending = @($EnvironmentRuns)
-            while ($Pending) {
-                $Finished = @($Pending | Where-Object { $_.Process.HasExited })
-                foreach ($Run in $Finished) {
-                    Complete-TestProcess -Run $Run
-                }
-                $Pending = @($Pending | Where-Object { $Finished -notcontains $_ })
-                if ($Pending) {
-                    Start-Sleep -Seconds 5
-                }
-            }
+            Wait-TestProcess -Runs $EnvironmentRuns
         }
         $Runs += $EnvironmentRuns
     }

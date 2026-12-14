@@ -76,4 +76,5 @@ community-release on v7     636        0 Passed=167 Failed=0 Skipped=1 NotRun=0 
   - `<environment>-ps<version>.log` is the detailed output of Pester. Search for `[-]` to find failed tests.
     The last line starting with `PSDIFY_TEST_RESULT` is the result of the process.
   - `<environment>-ps<version>.log.stderr` is the standard error output.
-- Logs may not be updated until each test process finishes. Use `docker ps` to see the progress.
+- The output of each test process is also shown on the console as it is written, prefixed with `[v5]` or `[v7]`.
+- Logs are plain text without escape sequences for colors, even when tests are run in a console that supports them.
