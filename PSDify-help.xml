@@ -8460,7 +8460,7 @@ Remove-DifyToolProviderCredential -Credential $CredentialsToBeRemoved</dev:code>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>なし</maml:name>
+          <maml:name>None</maml:name>
         </dev:type>
         <maml:description>
           <maml:para></maml:para>
