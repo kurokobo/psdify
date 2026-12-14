@@ -18,7 +18,7 @@ Internal helper function: Creates a temporary file formatted for binary file upl
 ## SYNTAX
 
 ```powershell
-New-TemporaryFileForBinaryUpload [-File] <FileInfo> [-Name <String>]
+New-TemporaryFileForBinaryUpload [-File] <FileInfo> [[-Name] <String>]
  [<CommonParameters>]
 ```
 
@@ -67,7 +67,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

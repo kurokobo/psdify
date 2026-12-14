@@ -19,7 +19,7 @@ Creates a new model in the workspace, either predefined or customizable, dependi
 
 ```powershell
 New-DifyModel [[-Provider] <String>] [[-From] <String>] [[-Name] <String>] [[-Type] <String>]
- [[-Credential] <Hashtable>] [-AuthorizationName <String>]
+ [[-Credential] <Hashtable>] [[-AuthorizationName] <String>]
  [<CommonParameters>]
 ```
 
@@ -77,7 +77,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 5
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
