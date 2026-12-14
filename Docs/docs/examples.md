@@ -20,8 +20,11 @@ Get-Item -Path "DSLs/*.yml" | Import-DifyApp
 
 ```powershell
 # List apps from the most recently used, including preview runs in the studio
-Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Sort-Object -Property UpdatedAt -Descending |
-    Format-Table -Property AppName, AppMode, UpdatedAt, User
+Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User
+
+# List apps with the time they were first used
+Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview |
+    Format-Table -Property AppName, AppMode, CreatedAt
 
 # Retrieve logs of the last 24 hours
 Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)

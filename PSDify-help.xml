@@ -1801,13 +1801,14 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
       <command:verb>Get</command:verb>
       <command:noun>DifyAppLog</command:noun>
       <maml:description>
-        <maml:para>Retrieve logs of apps, such as conversations and workflow runs, from the newest.</maml:para>
+        <maml:para>Retrieve logs of apps, such as conversations and workflow runs.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>The `Get-DifyAppLog` cmdlet retrieves the logs of apps, as shown in the Logs page of each app in Dify. You can provide app objects via a pipeline from `Get-DifyApp`. If no app is specified, the logs of all apps are retrieved.</maml:para>
       <maml:para>The logs of all app types are returned as objects of the same shape. Chatbot, Agent, Text Generator, and Chatflow apps return conversations (`Type` is `Conversation`), and Workflow apps return workflow runs (`Type` is `WorkflowRun`). The original response from Dify is kept in the `Raw` property.</maml:para>
       <maml:para>By default, the logs of Workflow and Chatflow apps do not include preview runs in the studio. Use `-IncludePreview` to include them; preview runs are returned as `WorkflowRun` with `IsPreview` set to `$true`. Chatbot, Agent, and Text Generator apps always include preview conversations together with others, since Dify does not tell them apart. `IsPreview` of their logs is `$null`.</maml:para>
+      <maml:para>The logs are sorted by `-SortBy` and `-Order`, from the most recently updated by default. The logs of all apps are sorted together. `-Limit` applies to each app, so `-Limit 1` returns the latest log of each app. To get the latest logs across all apps, pipe the output to `Select-Object -First`.</maml:para>
       <maml:para>Pass the logs to `Get-DifyAppMessage` to retrieve messages in conversations, and to `Get-DifyAppWorkflowRun` to retrieve inputs, outputs, and node executions of workflow runs.</maml:para>
     </maml:description>
     <command:syntax>
@@ -1828,7 +1829,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Limit</maml:name>
           <maml:description>
-            <maml:para>Specifies the maximum number of logs to retrieve for each app. The default is 20.</maml:para>
+            <maml:para>Specifies the maximum number of logs to retrieve for each app, not in total. The default is 20.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -1840,7 +1841,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
           <maml:name>Since</maml:name>
           <maml:description>
-            <maml:para>Retrieves only the logs updated at or after this time.</maml:para>
+            <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or after this time.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
           <dev:type>
@@ -1852,7 +1853,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
           <maml:name>Until</maml:name>
           <maml:description>
-            <maml:para>Retrieves only the logs updated at or before this time.</maml:para>
+            <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or before this time.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
           <dev:type>
@@ -1864,7 +1865,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
           <maml:name>Keyword</maml:name>
           <maml:description>
-            <maml:para>Retrieves only the logs that contain the keyword, searched by Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
+            <maml:para>Retrieves only the logs that contain the keyword. The search is done by Dify, for example, in queries and answers of messages for conversations, and in inputs and outputs for workflow runs. The searched fields depend on the version of Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -1872,6 +1873,39 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
+          <maml:name>SortBy</maml:name>
+          <maml:description>
+            <maml:para>Specifies the time to sort and filter the logs by. `UpdatedAt` is suitable to find recently used apps, and `CreatedAt` is suitable to find when apps started to be used. The default is `UpdatedAt`. See NOTES for the difference.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">UpdatedAt</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">CreatedAt</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>UpdatedAt</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
+          <maml:name>Order</maml:name>
+          <maml:description>
+            <maml:para>Specifies the order of the logs. `Desc` returns the logs from the newest, and `Asc` returns them from the oldest. The default is `Desc`.</maml:para>
+            <maml:para>With `Asc`, preview runs of Workflow and Chatflow apps are retrieved all at once before sorting, since Dify returns them only from the newest. This may take time for apps with many preview runs.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">Desc</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">Asc</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>Desc</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludePreview</maml:name>
@@ -1914,7 +1948,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
         <maml:name>Keyword</maml:name>
         <maml:description>
-          <maml:para>Retrieves only the logs that contain the keyword, searched by Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
+          <maml:para>Retrieves only the logs that contain the keyword. The search is done by Dify, for example, in queries and answers of messages for conversations, and in inputs and outputs for workflow runs. The searched fields depend on the version of Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -1926,7 +1960,7 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Limit</maml:name>
         <maml:description>
-          <maml:para>Specifies the maximum number of logs to retrieve for each app. The default is 20.</maml:para>
+          <maml:para>Specifies the maximum number of logs to retrieve for each app, not in total. The default is 20.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -1935,10 +1969,23 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         </dev:type>
         <dev:defaultValue>20</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
+        <maml:name>Order</maml:name>
+        <maml:description>
+          <maml:para>Specifies the order of the logs. `Desc` returns the logs from the newest, and `Asc` returns them from the oldest. The default is `Desc`.</maml:para>
+          <maml:para>With `Asc`, preview runs of Workflow and Chatflow apps are retrieved all at once before sorting, since Dify returns them only from the newest. This may take time for apps with many preview runs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>Desc</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
         <maml:name>Since</maml:name>
         <maml:description>
-          <maml:para>Retrieves only the logs updated at or after this time.</maml:para>
+          <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or after this time.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
         <dev:type>
@@ -1947,10 +1994,22 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
+        <maml:name>SortBy</maml:name>
+        <maml:description>
+          <maml:para>Specifies the time to sort and filter the logs by. `UpdatedAt` is suitable to find recently used apps, and `CreatedAt` is suitable to find when apps started to be used. The default is `UpdatedAt`. See NOTES for the difference.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>UpdatedAt</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
         <maml:name>Until</maml:name>
         <maml:description>
-          <maml:para>Retrieves only the logs updated at or before this time.</maml:para>
+          <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or before this time.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
         <dev:type>
@@ -1982,34 +2041,42 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para>`UpdatedAt` is the time of the last message for conversations, and the time the run started for workflow runs. `-Since`, `-Until`, and the order of the logs are based on `UpdatedAt`.</maml:para>
+        <maml:para>`CreatedAt` and `UpdatedAt` differ only for conversations of Chatbot, Agent, and Chatflow apps, which can continue with more messages. `CreatedAt` is the time the conversation started, and `UpdatedAt` is the time of the last activity, typically the last message. For example, a conversation that started a month ago and continued yesterday is the oldest by `CreatedAt` but the newest by `UpdatedAt`.</maml:para>
+        <maml:para>For conversations of Text Generator apps, which have only one message, both are the time of the message. For workflow runs, both are the time the run started.</maml:para>
+        <maml:para>Logs that were deleted in Dify are not included, so the oldest log does not always show when the app was first used.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
       <command:example>
         <maml:title>-------------------------- Example 1 --------------------------</maml:title>
-        <dev:code>Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Sort-Object -Property UpdatedAt -Descending |
-    Format-Table -Property AppName, AppMode, UpdatedAt, User</dev:code>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User</dev:code>
         <dev:remarks>
           <maml:para>List apps from the most recently used, including preview runs in the studio. Apps without any logs are not listed.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
         <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, CreatedAt</dev:code>
+        <dev:remarks>
+          <maml:para>List apps with the time they were first used, from the earliest.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)</dev:code>
         <dev:remarks>
           <maml:para>Retrieve logs of the last 24 hours.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog -Keyword "refund" | Get-DifyAppMessage</dev:code>
         <dev:remarks>
           <maml:para>Retrieve messages in conversations that contain a keyword.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
+        <maml:title>-------------------------- Example 5 --------------------------</maml:title>
         <dev:code>Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" | Get-DifyAppWorkflowRun -IncludeNodes</dev:code>
         <dev:remarks>
           <maml:para>Retrieve inputs, outputs, and node executions of failed workflow runs.</maml:para>

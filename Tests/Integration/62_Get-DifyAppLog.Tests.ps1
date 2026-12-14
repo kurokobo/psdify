@@ -32,6 +32,13 @@ BeforeAll {
         $Uri = Join-Url -Segments @($DefaultAPIServer, "/v1", $Path)
         $Body.response_mode = "streaming"
         $Stream = Invoke-DifyRestMethod -Uri $Uri -Method "POST" -Body ($Body | ConvertTo-Json -Depth 10) -Token $Token
+        return ConvertFrom-DifyTestStream -Stream $Stream
+    }
+    function ConvertFrom-DifyTestStream {
+        # Collect the ids and the answer from the events of a streaming response
+        param (
+            [String] $Stream
+        )
         $Result = @{
             "conversation_id" = $null
             "message_id"      = $null
@@ -213,6 +220,23 @@ Describe "Get-DifyAppLog" -Tag "log" {
             $Logs = @($WorkflowApp | Get-DifyAppLog -IncludePreview -Limit 1)
             $Logs | Should -HaveCount 1
         }
+        It "should sort logs of all apps together" {
+            $Logs = @(Get-DifyApp | Get-DifyAppLog -IncludePreview)
+            $Logs | Should -HaveCount 6
+            for ($i = 1; $i -lt $Logs.Count; $i++) {
+                $Logs[$i - 1].UpdatedAt | Should -BeGreaterOrEqual $Logs[$i].UpdatedAt
+            }
+            $Logs = @(Get-DifyApp | Get-DifyAppLog -IncludePreview -SortBy CreatedAt -Order Asc)
+            $Logs | Should -HaveCount 6
+            for ($i = 1; $i -lt $Logs.Count; $i++) {
+                $Logs[$i - 1].CreatedAt | Should -BeLessOrEqual $Logs[$i].CreatedAt
+            }
+        }
+        It "should get the oldest log of the completion app" {
+            $Logs = @($CompletionApp | Get-DifyAppLog -Order Asc)
+            $Logs | Should -HaveCount 1
+            $Logs[0].MessageCount | Should -Be 1
+        }
         It "should filter logs by time" {
             @(Get-DifyAppLog -IncludePreview -Since (Get-Date).AddMinutes(10)) | Should -HaveCount 0
             @(Get-DifyAppLog -IncludePreview -Until (Get-Date).AddDays(-1)) | Should -HaveCount 0
@@ -317,6 +341,128 @@ Describe "Get-DifyAppLog" -Tag "log" {
         }
         It "should get nothing from logs of the chat app" {
             @($ChatApp | Get-DifyAppLog | Get-DifyAppWorkflowRun) | Should -HaveCount 0
+        }
+    }
+}
+
+Describe "Get-DifyAppLog with sorting" -Tag "log" {
+    BeforeAll {
+        Get-DifyApp | Remove-DifyApp -Confirm:$false
+
+        $ChatflowApp = Import-DifyApp -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "app_advanced_chat.yml")
+        $WorkflowApp = Import-DifyApp -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "app_workflow.yml")
+        foreach ($App in @($ChatflowApp, $WorkflowApp)) {
+            $null = Invoke-DifyTestConsoleApi -Path "/apps/$($App.Id)/workflows/publish" -Body @{}
+        }
+
+        # Dify keeps the time in seconds, so wait between the entries whose order is tested
+        $Interval = 1500
+
+        # conversation A starts first, conversation B starts next, and then A is continued,
+        # so that the order by the creation time and the order by the update time differ
+        $ChatflowToken = ($ChatflowApp | New-DifyAppAPIKey).Token
+        $ConversationA = Invoke-DifyTestServiceApi -Path "/chat-messages" -Token $ChatflowToken -Body @{
+            "inputs" = @{}
+            "query"  = "Conversation A"
+            "user"   = "psdify-test"
+        }
+        Start-Sleep -Milliseconds $Interval
+        $ConversationB = Invoke-DifyTestServiceApi -Path "/chat-messages" -Token $ChatflowToken -Body @{
+            "inputs" = @{}
+            "query"  = "Conversation B"
+            "user"   = "psdify-test"
+        }
+        Start-Sleep -Milliseconds $Interval
+        $null = Invoke-DifyTestServiceApi -Path "/chat-messages" -Token $ChatflowToken -Body @{
+            "inputs"          = @{}
+            "query"           = "Continue A"
+            "user"            = "psdify-test"
+            "conversation_id" = $ConversationA.conversation_id
+        }
+
+        # more runs than a page holds, with the first one older than the others,
+        # both through the service api and in the preview
+        $RunCount = 25
+        $WorkflowToken = ($WorkflowApp | New-DifyAppAPIKey).Token
+        $FirstRun = Invoke-DifyTestServiceApi -Path "/workflows/run" -Token $WorkflowToken -Body @{
+            "inputs" = @{ "text" = "Run 1" }
+            "user"   = "psdify-test"
+        }
+        $FirstPreviewRun = ConvertFrom-DifyTestStream -Stream (Invoke-DifyTestConsoleApi -Path "/apps/$($WorkflowApp.Id)/workflows/draft/run" -Body @{
+                "inputs" = @{ "text" = "Preview 1" }
+            })
+        Start-Sleep -Milliseconds $Interval
+        for ($i = 2; $i -le $RunCount; $i++) {
+            $null = Invoke-DifyTestServiceApi -Path "/workflows/run" -Token $WorkflowToken -Body @{
+                "inputs" = @{ "text" = "Run $i" }
+                "user"   = "psdify-test"
+            }
+            $null = Invoke-DifyTestConsoleApi -Path "/apps/$($WorkflowApp.Id)/workflows/draft/run" -Body @{
+                "inputs" = @{ "text" = "Preview $i" }
+            }
+        }
+    }
+    AfterAll {
+        Get-DifyApp | Remove-DifyApp -Confirm:$false
+    }
+
+    Context "Sort conversations" {
+        It "should sort conversations by the update time" {
+            $Logs = @($ChatflowApp | Get-DifyAppLog)
+            $Logs.ConversationId | Should -Be @($ConversationA.conversation_id, $ConversationB.conversation_id)
+            $Logs = @($ChatflowApp | Get-DifyAppLog -SortBy UpdatedAt -Order Asc)
+            $Logs.ConversationId | Should -Be @($ConversationB.conversation_id, $ConversationA.conversation_id)
+        }
+        It "should sort conversations by the creation time" {
+            $Logs = @($ChatflowApp | Get-DifyAppLog -SortBy CreatedAt)
+            $Logs.ConversationId | Should -Be @($ConversationB.conversation_id, $ConversationA.conversation_id)
+            $Logs = @($ChatflowApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc)
+            $Logs.ConversationId | Should -Be @($ConversationA.conversation_id, $ConversationB.conversation_id)
+        }
+        It "should get the oldest conversation" {
+            $Logs = @($ChatflowApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1)
+            $Logs | Should -HaveCount 1
+            $Logs[0].ConversationId | Should -Be $ConversationA.conversation_id
+        }
+    }
+
+    Context "Sort workflow runs" {
+        It "should get all runs in both orders" {
+            $Desc = @($WorkflowApp | Get-DifyAppLog -Limit 100)
+            $Asc = @($WorkflowApp | Get-DifyAppLog -Limit 100 -Order Asc)
+            $Desc | Should -HaveCount $RunCount
+            $Asc | Should -HaveCount $RunCount
+            ($Asc.WorkflowRunId | Sort-Object) | Should -Be ($Desc.WorkflowRunId | Sort-Object)
+            for ($i = 1; $i -lt $RunCount; $i++) {
+                $Desc[$i - 1].CreatedAt | Should -BeGreaterOrEqual $Desc[$i].CreatedAt
+                $Asc[$i - 1].CreatedAt | Should -BeLessOrEqual $Asc[$i].CreatedAt
+            }
+            $Desc[-1].WorkflowRunId | Should -Be $FirstRun.workflow_run_id
+            $Asc[0].WorkflowRunId | Should -Be $FirstRun.workflow_run_id
+        }
+        It "should get the oldest run across pages" {
+            $Logs = @($WorkflowApp | Get-DifyAppLog -Order Asc -Limit 1)
+            $Logs | Should -HaveCount 1
+            $Logs[0].WorkflowRunId | Should -Be $FirstRun.workflow_run_id
+            $Logs = @($WorkflowApp | Get-DifyAppLog -Order Asc -Limit 3)
+            $Logs | Should -HaveCount 3
+            $Logs[0].WorkflowRunId | Should -Be $FirstRun.workflow_run_id
+        }
+        It "should get the oldest preview run across pages" {
+            $Logs = @($WorkflowApp | Get-DifyAppLog -IncludePreview -Limit 100)
+            $Logs | Should -HaveCount ($RunCount * 2)
+            $Logs = @($WorkflowApp | Get-DifyAppLog -IncludePreview -Order Asc -Limit 2)
+            $Logs | Should -HaveCount 2
+            ($Logs.WorkflowRunId | Sort-Object) | Should -Be (@($FirstRun.workflow_run_id, $FirstPreviewRun.workflow_run_id) | Sort-Object)
+        }
+        It "should filter runs by time in the ascending order" {
+            $Boundary = ($WorkflowApp | Get-DifyAppLog -Order Asc -Limit 1).CreatedAt.AddMilliseconds(500)
+            $Logs = @($WorkflowApp | Get-DifyAppLog -Order Asc -Limit 100 -Until $Boundary)
+            $Logs | Should -HaveCount 1
+            $Logs[0].WorkflowRunId | Should -Be $FirstRun.workflow_run_id
+            $Logs = @($WorkflowApp | Get-DifyAppLog -Order Asc -Limit 100 -Since $Boundary)
+            $Logs | Should -HaveCount ($RunCount - 1)
+            $Logs.WorkflowRunId | Should -Not -Contain $FirstRun.workflow_run_id
         }
     }
 }
