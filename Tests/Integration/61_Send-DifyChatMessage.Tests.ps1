@@ -49,9 +49,41 @@ Describe "Send-DifyChatMessage" -Tag "chat" {
         $TestAppWithoutKnowledgeAPIKey = $TestAppWithoutKnowledge | New-DifyAppAPIKey
         $TestAppWithKnowledgeAPIKey = $TestAppWithKnowledge | New-DifyAppAPIKey
 
-        Mock -ModuleName PSDify -CommandName Write-Host { }
+        $TestAgentApp = Import-DifyApp -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "app_agent.yml")
+        $TestAgentAppAPIKey = $TestAgentApp | New-DifyAppAPIKey
+
+        # Chatflow apps have to be published before they can be used through the Service API
+        $TestChatflowApp = Import-DifyApp -Path (Join-Path -Path $env:PSDIFY_TEST_ROOT_ASSETS -ChildPath "app_chatflow.yml")
+        $PublishEndpoint = Join-Url -Segments @($env:PSDIFY_URL, "/console/api/apps", $TestChatflowApp.Id, "/workflows/publish")
+        & (Get-Module -Name PSDify) {
+            param ($Uri)
+            $null = Invoke-DifyRestMethod -Uri $Uri -Method "POST" -Body "{}" -SessionOrToken $script:PSDIFY_CONSOLE_AUTH
+        } $PublishEndpoint
+        $TestChatflowAppAPIKey = $TestChatflowApp | New-DifyAppAPIKey
+
+        # record the output to the console to inspect how the answer is displayed
+        $global:PSDifyTestHostOutput = New-Object -TypeName "System.Collections.Generic.List[PSObject]"
+        Mock -ModuleName PSDify -CommandName Write-Host {
+            $global:PSDifyTestHostOutput.Add([PSCustomObject]@{
+                    Object          = "$Object"
+                    NoNewline       = [Bool] $NoNewline
+                    ForegroundColor = "$ForegroundColor"
+                })
+        }
+
+        # the answer is written in cyan, in one piece in blocking mode or chunk by chunk in streaming mode
+        function Get-AnswerOutput {
+            $global:PSDifyTestHostOutput | Where-Object { $_.ForegroundColor -eq "Cyan" }
+        }
+        function Get-AnswerText {
+            (Get-AnswerOutput | ForEach-Object { $_.Object }) -join ""
+        }
+    }
+    BeforeEach {
+        $global:PSDifyTestHostOutput.Clear()
     }
     AfterAll {
+        Remove-Variable -Name "PSDifyTestHostOutput" -Scope Global -ErrorAction SilentlyContinue
         Get-DifyKnowledge | Remove-DifyKnowledge -Confirm:$false
         Get-DifyApp | Remove-DifyApp -Confirm:$false
     }
@@ -75,6 +107,121 @@ Describe "Send-DifyChatMessage" -Tag "chat" {
             Send-DifyChatMessage -NewSession -Message "What is the vegetable that is deep ruby red in color ?"
 
             Assert-MockCalled -ModuleName PSDify -CommandName Write-Host -ParameterFilter { $Object -like "*Rubyroot*" }
+        }
+    }
+
+    Context "Send messages in streaming mode" {
+        It "should send messages in streaming mode" {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithoutKnowledgeAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "If I say ping, please respond with pong." -ResponseMode "Streaming"
+            $ConversationId = $env:PSDIFY_CONVERSATION_ID
+            $ConversationId | Should -Not -BeNullOrEmpty
+
+            $global:PSDifyTestHostOutput.Clear()
+            Send-DifyChatMessage -Message "Ping" -ResponseMode "Streaming"
+
+            $env:PSDIFY_CONVERSATION_ID | Should -Be $ConversationId
+            Get-AnswerText | Should -BeLike "*Pong*"
+            Assert-MockCalled -ModuleName PSDify -CommandName Write-Host -ParameterFilter { $Object -eq "Conversation ID: $ConversationId" }
+        }
+        It "should send messages in streaming mode with multibyte characters" {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithoutKnowledgeAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "日本語で朝の挨拶は？ ひらがなで。" -ResponseMode "Streaming"
+
+            Get-AnswerText | Should -BeLike "*おはよ*"
+        }
+        It "should send messages in streaming mode with knowledge" {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithKnowledgeAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "What is the vegetable that is deep ruby red in color ?" -ResponseMode "Streaming"
+
+            Get-AnswerText | Should -BeLike "*Rubyroot*"
+        }
+        It "should display the answer chunk by chunk in streaming mode" {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithoutKnowledgeAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "Count from 1 to 30, separated by commas." -ResponseMode "Streaming"
+
+            $Output = @(Get-AnswerOutput)
+            $Output.Count | Should -BeGreaterThan 1
+            $Output | ForEach-Object { $_.NoNewline | Should -BeTrue }
+            Get-AnswerText | Should -BeLike "*29*30*"
+        }
+        It "should display the answer at once in blocking mode" {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithoutKnowledgeAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "Count from 1 to 30, separated by commas." -ResponseMode "Blocking"
+
+            $Output = @(Get-AnswerOutput)
+            $Output.Count | Should -Be 1
+            $Output[0].NoNewline | Should -BeFalse
+            Get-AnswerText | Should -BeLike "*29*30*"
+        }
+    }
+
+    Context "Handle errors" {
+        It "should throw an error for a conversation that does not exist in <ResponseMode> mode" -ForEach @(
+            @{ ResponseMode = "Blocking" }
+            @{ ResponseMode = "Streaming" }
+        ) {
+            $env:PSDIFY_APP_TOKEN = $TestAppWithoutKnowledgeAPIKey.Token
+            $env:PSDIFY_CONVERSATION_ID = [Guid]::NewGuid().ToString()
+            { Send-DifyChatMessage -Message "Ping" -ResponseMode $ResponseMode } | Should -Throw "*Failed to send chat message*Conversation Not Exists*"
+        }
+        It "should throw an error for an invalid token in <ResponseMode> mode" -ForEach @(
+            @{ ResponseMode = "Blocking" }
+            @{ ResponseMode = "Streaming" }
+        ) {
+            $env:PSDIFY_APP_TOKEN = "app-invalid"
+            { Send-DifyChatMessage -NewSession -Message "Ping" -ResponseMode $ResponseMode } | Should -Throw "*Failed to send chat message*"
+        }
+    }
+
+    Context "Send messages to Agent apps" {
+        It "should send messages in streaming mode" {
+            $env:PSDIFY_APP_TOKEN = $TestAgentAppAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "If I say ping, please respond with pong." -ResponseMode "Streaming"
+            $ConversationId = $env:PSDIFY_CONVERSATION_ID
+
+            $global:PSDifyTestHostOutput.Clear()
+            Send-DifyChatMessage -Message "Ping" -ResponseMode "Streaming"
+
+            $env:PSDIFY_CONVERSATION_ID | Should -Be $ConversationId
+            Get-AnswerText | Should -BeLike "*Pong*"
+        }
+        It "should throw an error in blocking mode" {
+            # Agent apps do not support blocking mode
+            $env:PSDIFY_APP_TOKEN = $TestAgentAppAPIKey.Token
+            { Send-DifyChatMessage -NewSession -Message "Ping" -ResponseMode "Blocking" } | Should -Throw "*Failed to send chat message*blocking mode*"
+        }
+    }
+
+    Context "Send messages to Chatflow apps" {
+        It "should send messages in streaming mode" {
+            $env:PSDIFY_APP_TOKEN = $TestChatflowAppAPIKey.Token
+            Send-DifyChatMessage -NewSession -Message "If I say ping, please respond with pong." -ResponseMode "Streaming"
+            $ConversationId = $env:PSDIFY_CONVERSATION_ID
+
+            $global:PSDifyTestHostOutput.Clear()
+            Send-DifyChatMessage -Message "Ping" -ResponseMode "Streaming"
+
+            $env:PSDIFY_CONVERSATION_ID | Should -Be $ConversationId
+            Get-AnswerText | Should -BeLike "Chatflow: *Pong*"
+            @(Get-AnswerOutput).Count | Should -BeGreaterThan 1
+        }
+        It "should send messages in blocking mode" {
+            $env:PSDIFY_APP_TOKEN = $TestChatflowAppAPIKey.Token
+            if (Compare-SimpleVersion -Version $env:PSDIFY_VERSION -Eq "1.13.0") {
+                # Dify 1.13.0 returns an event stream that never completes for Chatflow apps in blocking mode
+                { Send-DifyChatMessage -NewSession -Message "Ping" -ResponseMode "Blocking" } | Should -Throw "*Use -ResponseMode Streaming instead*"
+                return
+            }
+            Send-DifyChatMessage -NewSession -Message "If I say ping, please respond with pong." -ResponseMode "Blocking"
+            $ConversationId = $env:PSDIFY_CONVERSATION_ID
+
+            $global:PSDifyTestHostOutput.Clear()
+            Send-DifyChatMessage -Message "Ping" -ResponseMode "Blocking"
+
+            $env:PSDIFY_CONVERSATION_ID | Should -Be $ConversationId
+            Get-AnswerText | Should -BeLike "Chatflow: *Pong*"
+            @(Get-AnswerOutput).Count | Should -Be 1
         }
     }
 }
