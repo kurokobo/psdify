@@ -23,6 +23,9 @@
 
 Settings for tests are read from `Tests/.env.ps1`. Copy `Tests/.env.example.ps1` and fill it in.
 
+For the cloud mode, leave `PSDIFY_TEST_ACCESS_TOKEN` and `PSDIFY_TEST_CSRF_TOKEN` empty to paste them when tests start,
+instead of saving them in the file. Use a free account of Dify Cloud: all apps and knowledge in the workspace are deleted during testing.
+
 ## How tests are run
 
 - In the community mode, tests for PowerShell 5 and 7 run in parallel against their own Dify instances.
