@@ -598,7 +598,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
           <maml:name>AccessToken</maml:name>
           <maml:description>
             <maml:para>Specifies the access token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -611,7 +611,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="7" aliases="none">
           <maml:name>CSRFToken</maml:name>
           <maml:description>
             <maml:para>Specifies the CSRF token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -638,7 +638,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
         <maml:name>AccessToken</maml:name>
         <maml:description>
           <maml:para>Specifies the access token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -680,7 +680,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="7" aliases="none">
         <maml:name>CSRFToken</maml:name>
         <maml:description>
           <maml:para>Specifies the CSRF token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -4931,7 +4931,7 @@ Get-DifyPluginInstallationStatus -TaskInfo $TaskInfo</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Filter credentials by exact name match.</maml:para>
@@ -4946,7 +4946,7 @@ Get-DifyPluginInstallationStatus -TaskInfo $TaskInfo</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
           <maml:para>Filter credentials by exact name match.</maml:para>
@@ -6122,7 +6122,7 @@ Install-DifyPlugin -Item $Plugins -Wait</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="8" aliases="none">
           <maml:name>SessionOrToken</maml:name>
           <maml:description>
             <maml:para>Specifies either a WebRequestSession object or a bearer token string for authentication.</maml:para>
@@ -6209,7 +6209,7 @@ Install-DifyPlugin -Item $Plugins -Wait</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="8" aliases="none">
         <maml:name>SessionOrToken</maml:name>
         <maml:description>
           <maml:para>Specifies either a WebRequestSession object or a bearer token string for authentication.</maml:para>
@@ -6958,7 +6958,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
           <maml:name>AuthorizationName</maml:name>
           <maml:description>
             <maml:para>Specifies a custom name for the credential. This is useful for identifying and managing multiple credentials for the same provider or model. If not provided, it will be automatically generated.</maml:para>
@@ -6973,7 +6973,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
         <maml:name>AuthorizationName</maml:name>
         <maml:description>
           <maml:para>Specifies a custom name for the credential. This is useful for identifying and managing multiple credentials for the same provider or model. If not provided, it will be automatically generated.</maml:para>
@@ -7272,7 +7272,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Specifies the form field name to use in the multipart/form-data content. The default value is "file". This parameter allows you to customize the field name according to the API requirements of the endpoint you're uploading to.</maml:para>
@@ -7299,7 +7299,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
           <maml:para>Specifies the form field name to use in the multipart/form-data content. The default value is "file". This parameter allows you to customize the field name according to the API requirements of the endpoint you're uploading to.</maml:para>
@@ -9829,7 +9829,7 @@ Set-DifyAppTraceConfig -App $App -Provider "langsmith" -Config @{
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>System.Management.Automation.PSObject[]</maml:name>
+          <maml:name>System.Management.Automation.PSObject</maml:name>
         </dev:type>
         <maml:description>
           <maml:para></maml:para>

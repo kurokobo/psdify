@@ -19,7 +19,7 @@ Authenticate with Dify using password, pre-obtained access token, or email-based
 
 ```powershell
 Connect-Dify [[-Server] <String>] [[-AuthMethod] <String>] [[-Email] <String>] [[-Token] <String>]
- [[-Code] <String>] [[-Password] <SecureString>] [-AccessToken <SecureString>] [-CSRFToken <SecureString>]
+ [[-Code] <String>] [[-Password] <SecureString>] [[-AccessToken] <SecureString>] [[-CSRFToken] <SecureString>]
  [-Force] [<CommonParameters>]
 ```
 
@@ -111,7 +111,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 6
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -167,7 +167,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 7
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

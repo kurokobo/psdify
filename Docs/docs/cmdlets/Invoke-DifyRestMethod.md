@@ -20,7 +20,7 @@ Invokes REST API methods for Dify.
 ```powershell
 Invoke-DifyRestMethod [[-Uri] <String>] [[-Method] <String>] [[-ContentType] <String>] [[-Body] <String>]
  [[-Query] <Hashtable>] [[-Token] <String>] [[-Session] <WebRequestSession>] [[-InFile] <String>]
- [-SessionOrToken <Object>] [<CommonParameters>]
+ [[-SessionOrToken] <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -177,7 +177,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 8
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

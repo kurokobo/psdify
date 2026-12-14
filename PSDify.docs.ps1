@@ -3,6 +3,11 @@
 $OriginalUICulture = [System.Globalization.CultureInfo]::CurrentUICulture
 [System.Globalization.CultureInfo]::CurrentUICulture = "en-US"
 try {
+    # Remove the external help before loading the module, so that platyPS reads the parameters from the code.
+    # Otherwise Get-Help returns them from the external help generated last time, and changes in the code,
+    # such as positions and accepted values, are never reflected. The descriptions are kept in the markdown files,
+    # and the external help is generated again from them below.
+    Remove-Item -Path .\PSDify-help.xml -ErrorAction SilentlyContinue
     Import-Module -Name .\PSDify.psd1 -Force
     $OutputFolder = "Docs/docs/cmdlets"
 
@@ -179,6 +184,8 @@ try {
         $LineBreaksBefore = @('## OUTPUTS', '## NOTES')
         foreach ($Before in $LineBreaksBefore) {
             $Content = $Content -replace "$($Before)", "`r`n$($Before)"
+            # types without descriptions already have a blank line after them
+            $Content = $Content -replace "(\r\n){3,}$($Before)", "`r`n`r`n$($Before)"
         }
         $LineBreaksAfter = @('### CommonParameters')
         foreach ($After in $LineBreaksAfter) {
