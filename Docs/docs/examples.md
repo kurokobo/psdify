@@ -16,6 +16,43 @@ Get-DifyApp | Export-DifyApp
 Get-Item -Path "DSLs/*.yml" | Import-DifyApp
 ```
 
+## Reviewing App Logs
+
+```powershell
+# List apps from the most recently used, including preview runs in the studio
+Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User
+
+# List apps used in the last two weeks
+Get-DifyApp | Get-DifyAppLog -Limit 1 -Since (Get-Date).AddDays(-14) -IncludePreview |
+    Format-Table -Property AppName, AppMode, UpdatedAt, User
+
+# List all apps with the time they were last used, including apps that have never been used
+$Apps = Get-DifyApp
+$LastLogs = $Apps | Get-DifyAppLog -Limit 1 -IncludePreview
+$Apps | ForEach-Object {
+    $App = $_
+    [PSCustomObject]@{
+        Name       = $App.Name
+        Mode       = $App.Mode
+        LastUsedAt = ($LastLogs | Where-Object -Property AppId -EQ $App.Id).UpdatedAt
+    }
+} | Sort-Object -Property LastUsedAt -Descending
+
+# List apps with the time they were first used
+Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview |
+    Format-Table -Property AppName, AppMode, CreatedAt
+
+# Retrieve logs of the last 24 hours
+Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)
+
+# Retrieve messages in conversations
+Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog | Get-DifyAppMessage
+
+# Retrieve inputs, outputs, and node executions of failed workflow runs
+Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" |
+    Get-DifyAppWorkflowRun -IncludeNodes
+```
+
 ## Managing Knowledge
 
 ```powershell

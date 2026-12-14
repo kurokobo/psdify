@@ -79,6 +79,10 @@
         'Set-DifyAppTraceConfig',
         'Remove-DifyAppTraceConfig',
 
+        'Get-DifyAppLog',
+        'Get-DifyAppMessage',
+        'Get-DifyAppWorkflowRun',
+
         'Send-DifyChatMessage',
 
         'Get-DifyTag',

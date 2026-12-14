@@ -598,7 +598,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
           <maml:name>AccessToken</maml:name>
           <maml:description>
             <maml:para>Specifies the access token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -611,7 +611,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="7" aliases="none">
           <maml:name>CSRFToken</maml:name>
           <maml:description>
             <maml:para>Specifies the CSRF token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -638,7 +638,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
         <maml:name>AccessToken</maml:name>
         <maml:description>
           <maml:para>Specifies the access token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -680,7 +680,7 @@ Add-DifyDocument -Knowledge $Knowledge -Path "Docs/*.md" -Wait -Interval 10 -Tim
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="7" aliases="none">
         <maml:name>CSRFToken</maml:name>
         <maml:description>
           <maml:para>Specifies the CSRF token for access token authentication. This parameter accepts a secure string.</maml:para>
@@ -1797,6 +1797,473 @@ Get-DifyAppAPIKey -App $AppsToGetAPIKey</dev:code>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
     <command:details>
+      <command:name>Get-DifyAppLog</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>DifyAppLog</command:noun>
+      <maml:description>
+        <maml:para>Retrieve logs of apps, such as conversations and workflow runs.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The `Get-DifyAppLog` cmdlet retrieves the logs of apps, as shown in the Logs page of each app in Dify. You can provide app objects via a pipeline from `Get-DifyApp`. If no app is specified, the logs of all apps are retrieved.</maml:para>
+      <maml:para>The logs of all app types are returned as objects of the same shape. Chatbot, Agent, Text Generator, and Chatflow apps return conversations (`Type` is `Conversation`), and Workflow apps return workflow runs (`Type` is `WorkflowRun`). The original response from Dify is kept in the `Raw` property.</maml:para>
+      <maml:para>By default, the logs of Workflow and Chatflow apps do not include preview runs in the studio. Use `-IncludePreview` to include them; preview runs are returned as `WorkflowRun` with `IsPreview` set to `$true`. Chatbot, Agent, and Text Generator apps always include preview conversations together with others, since Dify does not tell them apart. `IsPreview` of their logs is `$null`.</maml:para>
+      <maml:para>The logs are sorted by `-SortBy` and `-Order`, from the most recently updated by default. The logs of all apps are sorted together. `-Limit` applies to each app, so `-Limit 1` returns the latest log of each app. To get the latest logs across all apps, pipe the output to `Select-Object -First`.</maml:para>
+      <maml:para>Pass the logs to `Get-DifyAppMessage` to retrieve messages in conversations, and to `Get-DifyAppWorkflowRun` to retrieve inputs, outputs, and node executions of workflow runs.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-DifyAppLog</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>App</maml:name>
+          <maml:description>
+            <maml:para>Specifies the app objects to retrieve logs of. The app objects can be passed via a pipeline from `Get-DifyApp`. If omitted, the logs of all apps are retrieved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Limit</maml:name>
+          <maml:description>
+            <maml:para>Specifies the maximum number of logs to retrieve for each app, not in total. The default is 20.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>20</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
+          <maml:name>Until</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or before this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
+          <maml:name>Keyword</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the logs that contain the keyword. The search is done by Dify, for example, in queries and answers of messages for conversations, and in inputs and outputs for workflow runs. The searched fields depend on the version of Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
+          <maml:name>SortBy</maml:name>
+          <maml:description>
+            <maml:para>Specifies the time to sort and filter the logs by. `UpdatedAt` is suitable to find recently used apps, and `CreatedAt` is suitable to find when apps started to be used. The default is `UpdatedAt`. See NOTES for the difference.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">UpdatedAt</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">CreatedAt</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>UpdatedAt</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
+          <maml:name>Order</maml:name>
+          <maml:description>
+            <maml:para>Specifies the order of the logs. `Desc` returns the logs from the newest, and `Asc` returns them from the oldest. The default is `Desc`.</maml:para>
+            <maml:para>With `Asc`, preview runs of Workflow and Chatflow apps are retrieved all at once before sorting, since Dify returns them only from the newest. This may take time for apps with many preview runs.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">Desc</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">Asc</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>Desc</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludePreview</maml:name>
+          <maml:description>
+            <maml:para>Includes preview runs in the studio for Workflow and Chatflow apps. This has no effect on other apps, whose logs always include preview conversations.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>App</maml:name>
+        <maml:description>
+          <maml:para>Specifies the app objects to retrieve logs of. The app objects can be passed via a pipeline from `Get-DifyApp`. If omitted, the logs of all apps are retrieved.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludePreview</maml:name>
+        <maml:description>
+          <maml:para>Includes preview runs in the studio for Workflow and Chatflow apps. This has no effect on other apps, whose logs always include preview conversations.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
+        <maml:name>Keyword</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the logs that contain the keyword. The search is done by Dify, for example, in queries and answers of messages for conversations, and in inputs and outputs for workflow runs. The searched fields depend on the version of Dify. The keyword is not applied to preview runs of Workflow and Chatflow apps.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Limit</maml:name>
+        <maml:description>
+          <maml:para>Specifies the maximum number of logs to retrieve for each app, not in total. The default is 20.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>20</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
+        <maml:name>Order</maml:name>
+        <maml:description>
+          <maml:para>Specifies the order of the logs. `Desc` returns the logs from the newest, and `Asc` returns them from the oldest. The default is `Desc`.</maml:para>
+          <maml:para>With `Asc`, preview runs of Workflow and Chatflow apps are retrieved all at once before sorting, since Dify returns them only from the newest. This may take time for apps with many preview runs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>Desc</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>Since</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
+        <maml:name>SortBy</maml:name>
+        <maml:description>
+          <maml:para>Specifies the time to sort and filter the logs by. `UpdatedAt` is suitable to find recently used apps, and `CreatedAt` is suitable to find when apps started to be used. The default is `UpdatedAt`. See NOTES for the difference.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>UpdatedAt</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
+        <maml:name>Until</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the logs whose time specified by `-SortBy` is at or before this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSObject[]</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>`CreatedAt` and `UpdatedAt` differ only for conversations of Chatbot, Agent, and Chatflow apps, which can continue with more messages. `CreatedAt` is the time the conversation started, and `UpdatedAt` is the time of the last activity, typically the last message. For example, a conversation that started a month ago and continued yesterday is the oldest by `CreatedAt` but the newest by `UpdatedAt`.</maml:para>
+        <maml:para>For conversations of Text Generator apps, which have only one message, both are the time of the message. For workflow runs, both are the time the run started.</maml:para>
+        <maml:para>Logs that were deleted in Dify are not included, so the oldest log does not always show when the app was first used.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------------------- Example 1 --------------------------</maml:title>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User</dev:code>
+        <dev:remarks>
+          <maml:para>List apps from the most recently used, including preview runs in the studio. Apps without any logs are not listed.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -Limit 1 -Since (Get-Date).AddDays(-14) -IncludePreview | Format-Table -Property AppName, AppMode, UpdatedAt, User</dev:code>
+        <dev:remarks>
+          <maml:para>List apps used in the last two weeks, from the most recently used.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <dev:code>Get-DifyApp | Get-DifyAppLog -SortBy CreatedAt -Order Asc -Limit 1 -IncludePreview | Format-Table -Property AppName, AppMode, CreatedAt</dev:code>
+        <dev:remarks>
+          <maml:para>List apps with the time they were first used, from the earliest.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My App" | Get-DifyAppLog -Since (Get-Date).AddDays(-1)</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve logs of the last 24 hours.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 5 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog -Keyword "refund" | Get-DifyAppMessage</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve messages in conversations that contain a keyword.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 6 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" | Get-DifyAppWorkflowRun -IncludeNodes</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve inputs, outputs, and node executions of failed workflow runs.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Get-DifyAppMessage</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>DifyAppMessage</command:noun>
+      <maml:description>
+        <maml:para>Retrieve messages in a conversation of an app, from the oldest.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The `Get-DifyAppMessage` cmdlet retrieves the messages in a conversation of Chatbot, Agent, Text Generator, or Chatflow apps, including the query, the answer, the token usage, and the workflow run of each message. You can pass the logs from `Get-DifyAppLog` via a pipeline, or specify the app and the conversation ID directly.</maml:para>
+      <maml:para>Inputs without a conversation, such as the logs of Workflow apps, are skipped. The original response from Dify is kept in the `Raw` property.</maml:para>
+      <maml:para>Pass the messages of Chatflow apps to `Get-DifyAppWorkflowRun` to retrieve the details of their workflow runs.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-DifyAppMessage</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>App</maml:name>
+          <maml:description>
+            <maml:para>Specifies the app object of the conversation. Either this or `-AppId` is required.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
+          <maml:name>ConversationId</maml:name>
+          <maml:description>
+            <maml:para>Specifies the ID of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="2" aliases="none">
+          <maml:name>AppId</maml:name>
+          <maml:description>
+            <maml:para>Specifies the ID of the app of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="3" aliases="none">
+          <maml:name>AppMode</maml:name>
+          <maml:description>
+            <maml:para>Specifies the mode of the app of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline. If omitted, the mode is retrieved from Dify.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>App</maml:name>
+        <maml:description>
+          <maml:para>Specifies the app object of the conversation. Either this or `-AppId` is required.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="2" aliases="none">
+        <maml:name>AppId</maml:name>
+        <maml:description>
+          <maml:para>Specifies the ID of the app of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="3" aliases="none">
+        <maml:name>AppMode</maml:name>
+        <maml:description>
+          <maml:para>Specifies the mode of the app of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline. If omitted, the mode is retrieved from Dify.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
+        <maml:name>ConversationId</maml:name>
+        <maml:description>
+          <maml:para>Specifies the ID of the conversation. This is bound from the logs of `Get-DifyAppLog` via a pipeline.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------------------- Example 1 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Chatbot" | Get-DifyAppLog | Get-DifyAppMessage</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve messages in recent conversations of an app.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>$App = Get-DifyApp -Name "My Chatbot"
+$env:PSDIFY_APP_TOKEN = ($App | New-DifyAppAPIKey).Token
+Send-DifyChatMessage -NewSession -Message "Hello"
+Get-DifyAppMessage -App $App -ConversationId $env:PSDIFY_CONVERSATION_ID</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve the details of a message sent by `Send-DifyChatMessage`, such as the token usage.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Chatflow" | Get-DifyAppLog -IncludePreview | Get-DifyAppMessage | Get-DifyAppWorkflowRun -IncludeNodes</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve the workflow runs behind messages of a Chatflow app, including preview runs in the studio.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
       <command:name>Get-DifyAppTag</command:name>
       <command:verb>Get</command:verb>
       <command:noun>DifyAppTag</command:noun>
@@ -2106,6 +2573,173 @@ Get-DifyAppTrace -App $App</dev:code>
 Get-DifyAppTraceConfig -App $App -Provider "langfuse", "langsmith"</dev:code>
         <dev:remarks>
           <maml:para>Get trace configurations for specific providers for the app using a variable.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Get-DifyAppWorkflowRun</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>DifyAppWorkflowRun</command:noun>
+      <maml:description>
+        <maml:para>Retrieve the details of a workflow run, such as inputs, outputs, and node executions.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The `Get-DifyAppWorkflowRun` cmdlet retrieves the details of a workflow run of Workflow or Chatflow apps, including the inputs, the outputs, the error, and the time taken. With `-IncludeNodes`, the execution of each node is also retrieved in the `Nodes` property.</maml:para>
+      <maml:para>You can pass the logs from `Get-DifyAppLog` or the messages from `Get-DifyAppMessage` via a pipeline, or specify the app and the workflow run ID directly. Inputs without a workflow run, such as the logs of Chatbot apps, are skipped. The original response from Dify is kept in the `Raw` property.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-DifyAppWorkflowRun</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>App</maml:name>
+          <maml:description>
+            <maml:para>Specifies the app object of the workflow run. Either this or `-AppId` is required.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
+          <maml:name>WorkflowRunId</maml:name>
+          <maml:description>
+            <maml:para>Specifies the ID of the workflow run. This is bound from the outputs of `Get-DifyAppLog` and `Get-DifyAppMessage` via a pipeline.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="2" aliases="none">
+          <maml:name>AppId</maml:name>
+          <maml:description>
+            <maml:para>Specifies the ID of the app of the workflow run. This is bound from the outputs of `Get-DifyAppLog` and `Get-DifyAppMessage` via a pipeline.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeNodes</maml:name>
+          <maml:description>
+            <maml:para>Retrieves the execution of each node in the `Nodes` property, ordered by execution.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>App</maml:name>
+        <maml:description>
+          <maml:para>Specifies the app object of the workflow run. Either this or `-AppId` is required.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="2" aliases="none">
+        <maml:name>AppId</maml:name>
+        <maml:description>
+          <maml:para>Specifies the ID of the app of the workflow run. This is bound from the outputs of `Get-DifyAppLog` and `Get-DifyAppMessage` via a pipeline.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeNodes</maml:name>
+        <maml:description>
+          <maml:para>Retrieves the execution of each node in the `Nodes` property, ordered by execution.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
+        <maml:name>WorkflowRunId</maml:name>
+        <maml:description>
+          <maml:para>Specifies the ID of the workflow run. This is bound from the outputs of `Get-DifyAppLog` and `Get-DifyAppMessage` via a pipeline.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------------------- Example 1 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Workflow" | Get-DifyAppLog | Where-Object -Property Status -EQ "failed" | Get-DifyAppWorkflowRun -IncludeNodes</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve inputs, outputs, and node executions of failed workflow runs.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>$Run = Get-DifyApp -Name "My Workflow" | Get-DifyAppLog -Limit 1 -IncludePreview | Get-DifyAppWorkflowRun -IncludeNodes
+$Run.Outputs
+$Run.Nodes | Format-Table -Property Index, NodeType, Title, Status, ElapsedTime</dev:code>
+        <dev:remarks>
+          <maml:para>Check the outputs and each node of the latest run, including preview runs in the studio.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <dev:code>Get-DifyApp -Name "My Chatflow" | Get-DifyAppLog | Get-DifyAppMessage | Get-DifyAppWorkflowRun</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve the workflow runs behind messages of a Chatflow app.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -4304,7 +4938,7 @@ Get-DifyPluginInstallationStatus -TaskInfo $TaskInfo</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Filter credentials by exact name match.</maml:para>
@@ -4319,7 +4953,7 @@ Get-DifyPluginInstallationStatus -TaskInfo $TaskInfo</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
           <maml:para>Filter credentials by exact name match.</maml:para>
@@ -5495,7 +6129,7 @@ Install-DifyPlugin -Item $Plugins -Wait</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="8" aliases="none">
           <maml:name>SessionOrToken</maml:name>
           <maml:description>
             <maml:para>Specifies either a WebRequestSession object or a bearer token string for authentication.</maml:para>
@@ -5582,7 +6216,7 @@ Install-DifyPlugin -Item $Plugins -Wait</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="8" aliases="none">
         <maml:name>SessionOrToken</maml:name>
         <maml:description>
           <maml:para>Specifies either a WebRequestSession object or a bearer token string for authentication.</maml:para>
@@ -6331,7 +6965,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
           <maml:name>AuthorizationName</maml:name>
           <maml:description>
             <maml:para>Specifies a custom name for the credential. This is useful for identifying and managing multiple credentials for the same provider or model. If not provided, it will be automatically generated.</maml:para>
@@ -6346,7 +6980,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
         <maml:name>AuthorizationName</maml:name>
         <maml:description>
           <maml:para>Specifies a custom name for the credential. This is useful for identifying and managing multiple credentials for the same provider or model. If not provided, it will be automatically generated.</maml:para>
@@ -6645,7 +7279,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Specifies the form field name to use in the multipart/form-data content. The default value is "file". This parameter allows you to customize the field name according to the API requirements of the endpoint you're uploading to.</maml:para>
@@ -6672,7 +7306,7 @@ New-DifyAppTraceConfig -App $App -Provider "phoenix" -Config@{
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
           <maml:para>Specifies the form field name to use in the multipart/form-data content. The default value is "file". This parameter allows you to customize the field name according to the API requirements of the endpoint you're uploading to.</maml:para>
@@ -7900,7 +8534,7 @@ Remove-DifyToolProviderCredential -Credential $CredentialsToBeRemoved</dev:code>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>なし</maml:name>
+          <maml:name>None</maml:name>
         </dev:type>
         <maml:description>
           <maml:para></maml:para>
@@ -9202,7 +9836,7 @@ Set-DifyAppTraceConfig -App $App -Provider "langsmith" -Config @{
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>System.Management.Automation.PSObject[]</maml:name>
+          <maml:name>System.Management.Automation.PSObject</maml:name>
         </dev:type>
         <maml:description>
           <maml:para></maml:para>

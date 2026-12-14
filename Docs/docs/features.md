@@ -55,8 +55,13 @@ See [Connecting to Dify](connecting.md) for the sign-in methods available on eac
 | Enable or disable tracing                            | `Set-DifyAppTrace`                                                              | ❔ ¹  |    ✅     |     ☑️     |                 ➖                 |
 | Create, update, and delete tracing configurations    | `New-DifyAppTraceConfig`, `Set-DifyAppTraceConfig`, `Remove-DifyAppTraceConfig` | ❔ ¹  |    ✅     |     ☑️     |                 ➖                 |
 | List tags for apps and knowledge                     | `Get-DifyTag`, `Get-DifyAppTag`, `Get-DifyKnowledgeTag`                         |  ✅   |    ✅     |     ☑️     |                 ➖                 |
+| List logs of apps, including preview runs ²          | `Get-DifyAppLog`                                                                |  ❔   |   ✅ ³    |     ❔     |                 ➖                 |
+| Show messages in conversations                       | `Get-DifyAppMessage`                                                            |  ❔   |   ✅ ³    |     ❔     |                 ➖                 |
+| Show workflow runs with inputs, outputs, and nodes   | `Get-DifyAppWorkflowRun`                                                        |  ❔   |   ✅ ³    |     ❔     | ✅ (apps with Service API enabled) |
 
 1. Not covered by the tests against Dify Cloud, because the trace provider used in the tests is reachable only from a local instance.
+2. Preview runs in the studio are listed with `-IncludePreview` for Workflow and Chatflow apps. Chatbot, Agent, and Text Generator apps list preview conversations together with others, and Dify does not tell them apart.
+3. Tested with Dify 1.13.0 or later.
 
 ## Knowledge
 

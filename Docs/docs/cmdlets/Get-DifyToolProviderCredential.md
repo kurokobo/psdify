@@ -18,7 +18,7 @@ Retrieve tool provider credential information for the current workspace.
 ## SYNTAX
 
 ```powershell
-Get-DifyToolProviderCredential [-Provider] <String> [-Name <String>]
+Get-DifyToolProviderCredential [-Provider] <String> [[-Name] <String>]
  [<CommonParameters>]
 ```
 
@@ -48,7 +48,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

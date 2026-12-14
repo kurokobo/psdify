@@ -15,7 +15,7 @@
 .\Tests\Invoke-PSDifyPester.ps1 -Ps 7
 
 # Specify tests
-.\Tests\Invoke-PSDifyPester.ps1 -Tag "init", "auth", "member", "plugin", "model", "systemmodel", "knowledge", "document", "app", "chat"
+.\Tests\Invoke-PSDifyPester.ps1 -Tag "init", "auth", "member", "plugin", "model", "systemmodel", "knowledge", "document", "app", "chat", "log"
 
 # Run tests for powershell 5 and 7 one after another instead of in parallel
 .\Tests\Invoke-PSDifyPester.ps1 -Env "community-release" -Sequential
