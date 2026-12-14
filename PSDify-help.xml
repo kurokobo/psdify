@@ -8586,6 +8586,7 @@ Connect-Dify -Server $Request.Server -AuthMethod "Code" -Email $Request.Email -T
     </command:details>
     <maml:description>
       <maml:para>The `Send-DifyChatMessage` cmdlet allows users to send chat messages to a Dify app. It requires environment variables `$env:PSDIFY_APP_URL` (URL of the Dify API server) and `$env:PSDIFY_APP_TOKEN` (application token) to function. The cmdlet starts a new conversation if `-NewSession` is specified. It also logs the conversation and response in the `Logs` folder.</maml:para>
+      <maml:para>By default, the cmdlet waits for the whole answer and displays it at once (blocking mode). Specify `-ResponseMode Streaming` to display the answer chunk by chunk as it is generated (streaming mode). Agent apps support only the streaming mode. Chatflow apps on Dify 1.13.0 also require the streaming mode, since the blocking mode does not complete on that version.</maml:para>
       <maml:para>NOTE: This help was primarily created by a generative AI. It may contain partially inaccurate expressions.</maml:para>
     </maml:description>
     <command:syntax>
@@ -8614,6 +8615,22 @@ Connect-Dify -Server $Request.Server -AuthMethod "Code" -Email $Request.Email -T
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>ResponseMode</maml:name>
+          <maml:description>
+            <maml:para>Specifies how to receive the answer. `Blocking` (default) waits for the whole answer and displays it at once. `Streaming` displays the answer chunk by chunk as it is generated.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">Blocking</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">Streaming</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>Blocking</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NewSession</maml:name>
@@ -8665,6 +8682,18 @@ Connect-Dify -Server $Request.Server -AuthMethod "Code" -Email $Request.Email -T
         </dev:type>
         <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>ResponseMode</maml:name>
+        <maml:description>
+          <maml:para>Specifies how to receive the answer. `Blocking` (default) waits for the whole answer and displays it at once. `Streaming` displays the answer chunk by chunk as it is generated.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>Blocking</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -8712,6 +8741,13 @@ $env:PSDIFY_APP_TOKEN = "app-****************"</dev:code>
         <dev:code>Send-DifyChatMessage -Message "Hello, Dify!" -NewSession</dev:code>
         <dev:remarks>
           <maml:para>Send chat messages and start a new session.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
+        <dev:code>Send-DifyChatMessage -Message "Hello, Dify!" -ResponseMode Streaming</dev:code>
+        <dev:remarks>
+          <maml:para>Send chat messages and display the answer chunk by chunk as it is generated.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
