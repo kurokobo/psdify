@@ -86,6 +86,41 @@ foreach ($Environment in $Environments) {
     }
 }
 
+# ask for the tokens for Dify Cloud if they are not set in Tests/.env.ps1,
+# so that they can be pasted from the browser without editing the file
+$CloudAccessToken = $env:PSDIFY_TEST_ACCESS_TOKEN
+$CloudCSRFToken = $env:PSDIFY_TEST_CSRF_TOKEN
+if (($Environments | Where-Object { $_.Mode -eq "cloud" }) -and -not ($CloudAccessToken -and $CloudCSRFToken)) {
+    function Read-Token {
+        param (
+            [String] $Name
+        )
+        $SecureToken = Read-Host -Prompt "Paste $($Name)" -AsSecureString
+        $Bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecureToken)
+        try {
+            $Token = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($Bstr).Trim()
+        }
+        finally {
+            [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Bstr)
+        }
+        if (-not $Token) {
+            throw "No value was given for $($Name), which is required for the cloud mode"
+        }
+        return $Token
+    }
+    Write-Host ""
+    Write-Host "!!! USE A FREE ACCOUNT OF DIFY CLOUD. NEVER USE A PAID OR PRODUCTION ACCOUNT. !!!" -ForegroundColor Red
+    Write-Host "!!! ALL APPS AND KNOWLEDGE IN THE WORKSPACE WILL BE DELETED DURING TESTING.   !!!" -ForegroundColor Red
+    Write-Host "Tests expect the account: $($env:PSDIFY_TEST_EMAIL)" -ForegroundColor Yellow
+    if (-not $CloudAccessToken) {
+        $CloudAccessToken = Read-Token -Name "the access token"
+    }
+    if (-not $CloudCSRFToken) {
+        $CloudCSRFToken = Read-Token -Name "the CSRF token"
+    }
+    Write-Host ""
+}
+
 # snapshots of the Dify instance are saved here during a test run, see Tests/Helper/Reset-DifyInstance.ps1
 # or in WSL if PSDIFY_TEST_WSL_DISTRO is set, see Tests/Helper/Invoke-DifyInstanceHost.ps1
 $SnapshotPattern = Join-Path -Path $PSScriptRoot -ChildPath "Temp/DifySnapshot-*.tar"
@@ -173,6 +208,11 @@ foreach ($Environment in $Environments) {
         $env:PSDIFY_TEST_OVERRIDE_SERVER = $Environment.Server
         $env:PSDIFY_TEST_OVERRIDE_API_SERVER = $Environment.ApiServer
         $env:PSDIFY_TEST_OVERRIDE_EMAIL = $Environment.Email
+        if ($Environment.Mode -eq "cloud") {
+            # test processes load Tests/.env.ps1 again, so pass the tokens as overrides
+            $env:PSDIFY_TEST_OVERRIDE_ACCESS_TOKEN = $CloudAccessToken
+            $env:PSDIFY_TEST_OVERRIDE_CSRF_TOKEN = $CloudCSRFToken
+        }
         if ($Environment.Override) {
             $env:PSDIFY_TEST_OVERRIDE_OVERRIDE_FILE = $Environment.Override
         }
@@ -250,6 +290,8 @@ foreach ($Environment in $Environments) {
         $env:PSDIFY_TEST_OVERRIDE_SERVER = $null
         $env:PSDIFY_TEST_OVERRIDE_API_SERVER = $null
         $env:PSDIFY_TEST_OVERRIDE_EMAIL = $null
+        $env:PSDIFY_TEST_OVERRIDE_ACCESS_TOKEN = $null
+        $env:PSDIFY_TEST_OVERRIDE_CSRF_TOKEN = $null
         $env:PSDIFY_TEST_OVERRIDE_OVERRIDE_FILE = $null
         $env:PSDIFY_TEST_OVERRIDE_ENV_FILE = $null
         $env:PSDIFY_TEST_INSTANCE_SLOT = $null
