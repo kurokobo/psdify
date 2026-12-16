@@ -3502,6 +3502,214 @@ $RawContent -replace "8b960203-299d-4345-b953-3308663dd790", "574d9556-189a-4d35
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
     <command:details>
+      <command:name>Get-DifyKnowledgeQuery</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>DifyKnowledgeQuery</command:noun>
+      <maml:description>
+        <maml:para>Retrieve the query history of knowledge, such as retrieval tests and retrievals from apps.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The `Get-DifyKnowledgeQuery` cmdlet retrieves the query history of knowledge, as shown in the Records of the Retrieval Test page of each knowledge in Dify. You can provide knowledge objects via a pipeline from `Get-DifyKnowledge`. If no knowledge is specified, the query history of all knowledge is retrieved.</maml:para>
+      <maml:para>Dify records a query each time the knowledge is searched. `Source` of the query is `hit_testing` for retrieval tests, and `app` for retrievals from apps, such as Chatbot apps with the knowledge as context and the Knowledge Retrieval node of Workflow and Chatflow apps. For queries from apps, `AppId` and `AppName` show the app.</maml:para>
+      <maml:para>`Content` is the text of the query. Dify 1.11.0 or later can search knowledge with images, so a query may consist of texts and images. In that case, `Content` joins them with images written as `[image: &lt;file name&gt;]`, and `Queries` keeps each part with `ContentType`, `Content`, and `FileInfo`. The original response from Dify is kept in the `Raw` property.</maml:para>
+      <maml:para>`User` is the email address of the member for queries by members (`UserRole` is `account`), such as retrieval tests and preview in the studio. For queries by end users of apps (`UserRole` is `end_user`), `User` is the ID of the end user in Dify, not the user identifier passed to the app.</maml:para>
+      <maml:para>The queries are sorted from the newest. The queries of all knowledge are sorted together. `-Limit` applies to each knowledge, so `-Limit 1` returns the latest query of each knowledge. To get the latest queries across all knowledge, pipe the output to `Select-Object -First`.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-DifyKnowledgeQuery</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Knowledge</maml:name>
+          <maml:description>
+            <maml:para>Specifies the knowledge objects to retrieve the query history of. The knowledge objects can be passed via a pipeline from `Get-DifyKnowledge`. If omitted, the query history of all knowledge is retrieved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Limit</maml:name>
+          <maml:description>
+            <maml:para>Specifies the maximum number of queries to retrieve for each knowledge, not in total. The default is 20.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>20</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the queries recorded at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
+          <maml:name>Until</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the queries recorded at or before this time.</maml:para>
+            <maml:para>Dify returns the queries only from the newest, so the queries newer than this time are read and skipped. This may take time for knowledge with many queries after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
+          <maml:name>Source</maml:name>
+          <maml:description>
+            <maml:para>Retrieves only the queries from the specified source. `app` is for retrievals from apps, and `hit_testing` is for retrieval tests. If omitted, the queries from all sources are retrieved.</maml:para>
+            <maml:para>Dify does not filter the queries by the source, so all queries are read until enough queries from the source are found. This may take time for knowledge with many queries from the other source.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" command:variableLength="false">app</command:parameterValue>
+            <command:parameterValue required="false" command:variableLength="false">hit_testing</command:parameterValue>
+          </command:parameterValueGroup>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Knowledge</maml:name>
+        <maml:description>
+          <maml:para>Specifies the knowledge objects to retrieve the query history of. The knowledge objects can be passed via a pipeline from `Get-DifyKnowledge`. If omitted, the query history of all knowledge is retrieved.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Limit</maml:name>
+        <maml:description>
+          <maml:para>Specifies the maximum number of queries to retrieve for each knowledge, not in total. The default is 20.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>20</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>Since</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the queries recorded at or after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
+        <maml:name>Source</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the queries from the specified source. `app` is for retrievals from apps, and `hit_testing` is for retrieval tests. If omitted, the queries from all sources are retrieved.</maml:para>
+          <maml:para>Dify does not filter the queries by the source, so all queries are read until enough queries from the source are found. This may take time for knowledge with many queries from the other source.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
+        <maml:name>Until</maml:name>
+        <maml:description>
+          <maml:para>Retrieves only the queries recorded at or before this time.</maml:para>
+          <maml:para>Dify returns the queries only from the newest, so the queries newer than this time are read and skipped. This may take time for knowledge with many queries after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">DateTime</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSObject[]</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Object</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para></maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Queries that were deleted in Dify are not included, so the oldest query does not always show when the knowledge was first used. The query history is deleted together with the knowledge.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------------------- Example 1 --------------------------</maml:title>
+        <dev:code>Get-DifyKnowledge | Get-DifyKnowledgeQuery -Limit 1 | Format-Table -Property KnowledgeName, CreatedAt, Source, AppName, Content</dev:code>
+        <dev:remarks>
+          <maml:para>List knowledge from the most recently searched. Knowledge without any queries is not listed.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 2 --------------------------</maml:title>
+        <dev:code>Get-DifyKnowledge | Get-DifyKnowledgeQuery -Limit 1 -Source app -Since (Get-Date).AddDays(-14) | Format-Table -Property KnowledgeName, CreatedAt, AppName</dev:code>
+        <dev:remarks>
+          <maml:para>List knowledge used by apps in the last two weeks, from the most recently used. Retrieval tests are not counted.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 3 --------------------------</maml:title>
+        <dev:code>Get-DifyKnowledge -Name "My Knowledge" | Get-DifyKnowledgeQuery -Since (Get-Date).AddDays(-1) | Format-Table -Property CreatedAt, Source, AppName, User, Content</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieve queries of the last 24 hours.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- Example 4 --------------------------</maml:title>
+        <dev:code>Get-DifyKnowledge -Name "My Knowledge" | Get-DifyKnowledgeQuery -Source app -Limit 1000 | Group-Object -Property AppName -NoElement | Sort-Object -Property Count -Descending</dev:code>
+        <dev:remarks>
+          <maml:para>Count the queries from each app, to find which apps use the knowledge most.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
       <command:name>Get-DifyKnowledgeTag</command:name>
       <command:verb>Get</command:verb>
       <command:noun>DifyKnowledgeTag</command:noun>

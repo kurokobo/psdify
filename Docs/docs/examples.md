@@ -67,6 +67,37 @@ $Knowledge = Get-DifyKnowledge -Name "My New Knowledge"
 Get-Item -Path "Docs/*.md" | Add-DifyDocument -Knowledge $Knowledge -Wait
 ```
 
+## Reviewing Knowledge Queries
+
+```powershell
+# List knowledge from the most recently searched, by apps or in retrieval tests
+Get-DifyKnowledge | Get-DifyKnowledgeQuery -Limit 1 | Format-Table -Property KnowledgeName, CreatedAt, Source, AppName, Content
+
+# List knowledge used by apps in the last two weeks
+Get-DifyKnowledge | Get-DifyKnowledgeQuery -Limit 1 -Source app -Since (Get-Date).AddDays(-14) |
+    Format-Table -Property KnowledgeName, CreatedAt, AppName
+
+# List all knowledge with the time it was last used by apps, including knowledge that has never been used
+$Knowledges = Get-DifyKnowledge
+$LastQueries = $Knowledges | Get-DifyKnowledgeQuery -Limit 1 -Source app
+$Knowledges | ForEach-Object {
+    $Knowledge = $_
+    [PSCustomObject]@{
+        Name       = $Knowledge.Name
+        AppCount   = $Knowledge.AppCount
+        LastUsedAt = ($LastQueries | Where-Object -Property KnowledgeId -EQ $Knowledge.Id).CreatedAt
+    }
+} | Sort-Object -Property LastUsedAt -Descending
+
+# Retrieve queries of the last 24 hours
+Get-DifyKnowledge -Name "My Knowledge" | Get-DifyKnowledgeQuery -Since (Get-Date).AddDays(-1) |
+    Format-Table -Property CreatedAt, Source, AppName, User, Content
+
+# Count the queries from each app
+Get-DifyKnowledge -Name "My Knowledge" | Get-DifyKnowledgeQuery -Source app -Limit 1000 |
+    Group-Object -Property AppName -NoElement | Sort-Object -Property Count -Descending
+```
+
 ## Managing Members
 
 ```powershell
