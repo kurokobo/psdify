@@ -50,7 +50,7 @@ $Executables = @(
 )
 
 # define available tags in tests
-$AvailableTags = @("init", "auth", "member", "workspace", "plugin", "pluginpermission", "model", "systemmodel", "tool", "knowledge", "document", "app", "appsite", "trace", "chat", "log")
+$AvailableTags = @("init", "auth", "member", "workspace", "plugin", "pluginpermission", "model", "systemmodel", "tool", "knowledge", "document", "knowledgequery", "app", "appsite", "trace", "chat", "log")
 
 # apply filters
 if ($Env) {

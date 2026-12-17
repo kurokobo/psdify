@@ -74,6 +74,10 @@ See [Connecting to Dify](connecting.md) for the sign-in methods available on eac
 | Upload files as documents, with chunking and indexing options | `Add-DifyDocument`               |  ✅   |    ✅     |     ☑️     | ✅ 1.21.0+ (text only) |
 | Delete documents                                              | `Remove-DifyDocument`            |  ✅   |    ✅     |     ☑️     |       ✅ 1.21.0+       |
 | Check indexing status, or wait for indexing to complete       | `Get-DifyDocumentIndexingStatus` |  ✅   |    ✅     |     ☑️     |       ✅ 1.21.0+       |
+| List the query history of knowledge, from apps and tests ¹    | `Get-DifyKnowledgeQuery`         |  ❔   |   ✅ ²    |     ❔     |           ➖           |
+
+1. Retrieval tests are recorded as well as retrievals from apps, such as Chatbot apps with knowledge as context and the Knowledge Retrieval node of Workflow and Chatflow apps. Use `-Source` to tell them apart.
+2. Tested with Dify 1.13.0 or later.
 
 ## Models and Tools
 
