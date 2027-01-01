@@ -39,7 +39,7 @@ See [Features by Edition](features.md) for the full list.
 PSDify is especially useful for Enterprise environments with many workspaces, and you can connect to instances that use SSO with [PSDify Helper](extension/helper.md).
 See [Features by Edition](features.md) for which features are available on each edition.
 
-The latest tested Dify version is **1.21.0**.
+The latest tested Dify version is **1.21.1**.
 The automated tests run with Windows PowerShell (PowerShell 5.1) and PowerShell 7.4.
 
 ## Quick Start
