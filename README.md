@@ -40,7 +40,7 @@ See [Features by Edition](https://kurokobo.github.io/psdify/features/) for the f
 PSDify is especially useful for Enterprise environments with many workspaces, and you can connect to instances that use SSO with [PSDify Helper](https://kurokobo.github.io/psdify/extension/helper/).
 See [Features by Edition](https://kurokobo.github.io/psdify/features/) for which features are available on each edition.
 
-The latest tested Dify version is **1.21.0**.
+The latest tested Dify version is **1.21.1**.
 The automated tests run with Windows PowerShell (PowerShell 5.1) and PowerShell 7.4.
 
 ## Quick Start
